@@ -5,7 +5,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isCoach() {
-      return signedIn() && request.auth.token.email != null
+      return signedIn() && request.auth.token.email != null && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in ['niko.sirios@gmail.com', 'adamalfaro7@gmail.com'] /*coaches*/;
     }
     function memberDoc(t) { return /databases/$(database)/documents/teams/$(t)/members/$(request.auth.uid); }

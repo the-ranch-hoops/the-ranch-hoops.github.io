@@ -42,6 +42,8 @@
   FB.ready=true;
 
   // ---- sign-in helpers ----
+  // Google's sign-in window can't open inside an iPhone home-screen app, so email is used there.
+  FB.googleOK=!(isIOS()&&isStandalone());
   let gBusy=false;
   FB.signInGoogle=async()=>{if(gBusy)return;gBusy=true;const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
     try{return await FB.auth.signInWithPopup(p)}

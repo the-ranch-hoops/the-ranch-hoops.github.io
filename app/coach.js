@@ -26,16 +26,17 @@ const DICTSHIM=(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecog
 /* ---------- coach sign-in gate ---------- */
 function coachGate(){return new Promise(resolve=>{
   const ov=document.createElement('div');ov.id='cgate';ov.innerHTML=`<div class="cg"><img src="../coach/icon-192.png" alt="" style="width:84px;height:84px;border-radius:18px"><h1>Coaches’ Hub</h1><p>Coaches only. Sign in with the account Niko set up for you.</p>
-    <button class="btn" id="cgG">Continue with Google</button><div class="cgor">or</div>
+    ${FB.googleOK?'<button class="btn" id="cgG">Continue with Google</button><div class="cgor">or</div>':'<p style="font-size:13px">On an iPhone home-screen app, sign in with email. First time here? Sign in once with Google on a computer or in Safari, then type that Gmail below and tap <b>Forgot password?</b> to set a password for this app.</p>'}
     <input id="cgE" type="email" placeholder="Email" autocomplete="email"><input id="cgP" type="password" placeholder="Password" autocomplete="current-password">
     <button class="btn ghost" id="cgGo">Sign in with email</button><button class="cglink" id="cgR">Forgot password?</button><div id="cgM" class="cgm"></div></div>`;
   const css=document.createElement('style');css.textContent=`#cgate{position:fixed;inset:0;z-index:100;background:#0f1013;display:flex;align-items:center;justify-content:center;padding:20px}#cgate .cg{background:#fff;color:#15171b;border-radius:18px;padding:24px;max-width:380px;width:100%;text-align:center}#cgate h1{margin:10px 0 4px;font-size:26px}#cgate p{color:#666;margin:0 0 14px}#cgate input{width:100%;margin:6px 0;padding:12px;border:1px solid #ddd;border-radius:10px;font:inherit}#cgate .btn{width:100%;margin-top:6px}.cgor{color:#999;font-size:12px;margin:10px 0 4px}.cglink{border:0;background:none;color:#666;text-decoration:underline;margin-top:8px}.cgm{color:#b3261e;margin-top:8px;font-size:14px}`;
   let shown=false;const show=m=>{if(!shown){document.body.appendChild(css);document.body.appendChild(ov);shown=true;
-      ov.querySelector('#cgG').onclick=async()=>{try{await FB.signInGoogle()}catch(e){ov.querySelector('#cgM').textContent=FB.errText(e)}};
+      if(ov.querySelector('#cgG'))ov.querySelector('#cgG').onclick=async()=>{try{await FB.signInGoogle()}catch(e){ov.querySelector('#cgM').textContent=FB.errText(e)}};
       ov.querySelector('#cgGo').onclick=async()=>{try{await FB.signInEmail(ov.querySelector('#cgE').value,ov.querySelector('#cgP').value)}catch(e){ov.querySelector('#cgM').textContent=FB.errText(e)}};
       ov.querySelector('#cgR').onclick=async()=>{const e=ov.querySelector('#cgE').value;if(!e){ov.querySelector('#cgM').textContent='Type your email first.';return}try{await FB.reset(e);ov.querySelector('#cgM').textContent='Reset link sent — check your email.'}catch(x){ov.querySelector('#cgM').textContent=FB.errText(x)}}}
     ov.querySelector('#cgM').textContent=m||''};
   FB.auth.onAuthStateChanged(async u=>{if(!u)return show();
+    if(!u.emailVerified){await u.reload().catch(()=>{});if(!FB.auth.currentUser.emailVerified){show(`Check ${u.email} for a link to confirm your email, tap it, then come back and reload this page. `);const r=document.createElement('button');r.className='cglink';r.textContent='Send the link again';r.onclick=()=>u.sendEmailVerification().then(()=>{r.textContent='Sent ✔'}).catch(()=>{});ov.querySelector('#cgM').appendChild(r);const o=document.createElement('button');o.className='cglink';o.textContent='Sign out';o.onclick=()=>FB.auth.signOut();ov.querySelector('#cgM').appendChild(o);return}}
     try{await FB.fs.doc('config/slots').get();ov.remove();css.remove();resolve(u)}
     catch(e){show(`${u.email} isn’t on the coach list. `);const b=document.createElement('button');b.className='cglink';b.textContent='Sign out';b.onclick=()=>FB.auth.signOut();ov.querySelector('#cgM').appendChild(b)}})})}
 
