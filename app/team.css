@@ -151,4 +151,4 @@ body:before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 .thr .tx{flex:1;min-width:0}.thr .tx b{display:block}.thr .tx span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .thr.un .tx b:after{content:"";display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--bad);margin-left:6px;vertical-align:middle}
 .thr .tt2{font-size:11px;color:var(--mute);flex:none}
-.thhd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.thhd b{font-size:16px}
+.thhd{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}.thhd .chip{white-space:nowrap;flex:none}.thhd b{font-size:16px}.thhd .small{flex-basis:100%;margin-top:-4px}

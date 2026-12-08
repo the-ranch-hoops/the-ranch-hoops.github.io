@@ -91,3 +91,15 @@ exports.onDM = onDocumentCreated({ document: 'teams/{t}/dms/{th}/msgs/{id}', reg
   const t = ev.params.t;
   await sendTeam(t, `Message from ${await whoIs(t, m.uid)}`, String(m.text || '').slice(0, 160), 'dm-' + ev.params.th, { only: [m.to], allow: [m.to] });
 });
+
+exports.onCoachMsg = onDocumentCreated({ document: 'teams/{t}/coachdm/{fam}/msgs/{id}', region: REGION }, async (ev) => {
+  const m = ev.data && ev.data.data(); if (!m) return;
+  const t = ev.params.t, fam = ev.params.fam;
+  if (m.uid === fam) {
+    const dir = await db.collection(`teams/${t}/directory`).where('coach', '==', true).get();
+    const coaches = dir.docs.map(d => d.id);
+    await sendTeam(t, `To the coaches · ${await whoIs(t, fam)}`, String(m.text || '').slice(0, 160), 'cdm-' + fam, { only: coaches, allow: coaches });
+  } else {
+    await sendTeam(t, `${SHORT[t]} coaches`, String(m.text || '').slice(0, 160), 'cdm-' + fam, { only: [fam], allow: [fam] });
+  }
+});

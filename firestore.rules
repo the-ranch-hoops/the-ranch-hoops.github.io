@@ -61,6 +61,17 @@ service cloud.firestore {
           allow delete: if signedIn() && resource.data.uid == request.auth.uid;
         }
       }
+      // "Message the coaches": a family's thread with every coach on the team.
+      match /coachdm/{fam} {
+        allow read: if isCoach() || (signedIn() && request.auth.uid == fam);
+        allow create, update: if isCoach() || (isMember(t) && request.auth.uid == fam);
+        match /msgs/{m} {
+          allow read: if isCoach() || (signedIn() && request.auth.uid == fam);
+          allow create: if (isCoach() || (isMember(t) && request.auth.uid == fam)) && request.resource.data.uid == request.auth.uid
+            && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
+          allow delete: if isCoach() || (signedIn() && resource.data.uid == request.auth.uid);
+        }
+      }
       match /tokens/{uid}  {
         allow read: if isCoach();
         allow write: if signedIn() && request.auth.uid == uid;

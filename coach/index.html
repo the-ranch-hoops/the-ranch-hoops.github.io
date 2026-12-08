@@ -10,8 +10,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796771114"></script>
-<script src="../app/fb.js?v=1796771114"></script>
+<script src="../app/firebase-config.js?v=1796772553"></script>
+<script src="../app/fb.js?v=1796772553"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -119,6 +119,26 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 /*mobile-hdr*/@media (max-width:760px){.top{position:sticky;top:0;z-index:60;gap:8px 8px!important;padding-bottom:8px!important}.top .lg{width:34px!important;height:34px!important}.top h1{font-size:22px!important}.top .who{display:none}
  .nav{order:5;width:100%;flex-wrap:nowrap!important;overflow-x:auto;margin-left:0!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}.nav::-webkit-scrollbar{display:none}.nav button{flex:none;padding:8px 12px!important}
  .hubout{padding:7px 10px!important;font-size:13px!important;margin-left:0!important}#hubRf{margin-left:auto!important}}
+/*hbar*/.hbar{display:none}
+@media (max-width:760px){.hbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--card);border-top:1px solid var(--line);justify-content:space-around;padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px))}
+ .hbar button{flex:1;border:0;background:none;color:var(--mute);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;position:relative}
+ .hbar button svg{width:24px;height:24px}.hbar button.on{color:var(--ink)}.hbar button.on svg{color:var(--golddk)}.hbar .pbadge{position:absolute;top:0;right:18%}
+ body{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+ .top .nav,#hubParent,#hubOut{display:none!important}}
+.hmore{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}.hms{background:var(--card);color:var(--ink);width:100%;border-radius:18px 18px 0 0;padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.hms .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}.hms button,.hms a{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:17px;font-weight:700;padding:13px 6px;border-bottom:1px solid var(--line);text-decoration:none}.hms button.on{color:var(--golddk)}.hms hr{border:0;margin:6px 0}.hms .cl{text-align:center;color:var(--mute);border:0}
+.hcw{display:grid;grid-template-columns:320px 1fr;gap:12px;align-items:stretch}.hcl,.hcm{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.hcl{max-height:75vh;overflow:auto}.hch{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--golddk);padding:12px 12px 4px}
+.hct{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:10px 12px;border-top:1px solid var(--line);color:var(--ink);font:inherit}.hct.on{background:var(--soft)}
+.hct img{width:30px;height:30px;object-fit:contain;flex:none}.hct div{flex:1;min-width:0}.hct b{display:block}.hct i{font-style:normal;font-size:11px;font-weight:800;color:var(--golddk);margin-right:4px}.hct span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hct em{font-style:normal;font-size:11px;color:var(--mute)}
+.hct.un b:after{content:"";display:inline-block;width:8px;height:8px;border-radius:4px;background:#c0392b;margin-left:6px;vertical-align:middle}
+.hcm{display:flex;flex-direction:column;height:75vh}.hchd{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}.hchd img{width:32px;height:32px;object-fit:contain}.hchd b{display:block}.hchd #hcBack{display:none;white-space:nowrap;flex:none}
+.hcmsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px}.hcday{align-self:center;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:8px 0 2px}
+.hcmsg{max-width:80%;align-self:flex-start}.hcmsg.me{align-self:flex-end;text-align:right}.hcmsg .who{font-size:12px;font-weight:800;color:var(--mute);margin:0 0 2px 4px}
+.hcmsg .bub{display:inline-block;text-align:left;background:var(--soft);border:1px solid var(--line);padding:8px 12px;border-radius:16px 16px 16px 4px;white-space:pre-wrap;word-wrap:break-word}.hcmsg.me .bub{background:#15171b;color:#fff;border-color:#15171b;border-radius:16px 16px 4px 16px}
+.hcmsg .mt{font-size:11px;color:var(--mute);margin:2px 6px 4px}.lk{border:0;background:none;color:#b3261e;font-size:11px;font-weight:700;padding:0}
+.hcbox{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}.hcbox textarea{flex:1;resize:none;border-radius:14px;font-size:16px}
+@media (max-width:760px){.hcw{grid-template-columns:1fr}.hcw .hcm{display:none}.hcw.open .hcl{display:none}.hcw.open .hcm{display:flex;height:calc(100dvh - 270px)}.hcl{max-height:none}.hchd #hcBack{display:inline-flex}}
 /*safe-cover*/html{background:#111}body:before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#111;z-index:90}.top{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}
 .hubout{margin-left:10px;text-decoration:none;display:inline-flex;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;align-self:center}.hubout:hover{background:rgba(255,255,255,.1)}
 .chip .x{border:0;background:none;color:inherit;font-weight:800;margin-left:4px;padding:0}
@@ -324,7 +344,7 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 <div class="top">
   <img class="lg" src="" id="mvybLogo" alt="">
   <div><h1 class="d">COACHES' HUB</h1><div class="who" id="who">Buffaloes · Nuggets · Lakers — MVYB Winter 2026-27</div></div>
-  <div class="nav" id="nav"><button data-v="game">Game day</button><button data-v="practice">Practice</button><button data-v="notes">Work-on notes</button><button data-v="playbook">Playbook</button><button data-v="parents">Parents</button><button data-v="season">Season</button><button data-v="drills">Drill library</button></div><button id="hubRf" class="hubout" title="Refresh" onclick="location.reload()">↻ Refresh</button><a id="hubParent" class="hubout" hidden target="_blank" rel="noopener">Parent view</a><button id="hubOut" class="hubout" hidden>Sign out</button>
+  <div class="nav" id="nav"><button data-v="game">Game day</button><button data-v="practice">Practice</button><button data-v="notes">Work-on notes</button><button data-v="playbook">Playbook</button><button data-v="parents">Parents</button><button data-v="chat">Chat</button><button data-v="season">Season</button><button data-v="drills">Drill library</button></div><button id="hubRf" class="hubout" title="Refresh" onclick="location.reload()">↻ Refresh</button><a id="hubParent" class="hubout" hidden target="_blank" rel="noopener">Parent view</a><button id="hubOut" class="hubout" hidden>Sign out</button>
 </div>
 <div class="teams" id="teamTabs"></div>
 <div class="wrap">
@@ -414,6 +434,7 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
   <section id="v-playbook" hidden><div id="pbBody"></div></section>
 
   <section id="v-parents" hidden><div id="paBody"></div></section>
+  <section id="v-chat" hidden><div id="hcBody"></div></section>
 
   <!-- ================= SEASON ================= -->
   <section id="v-season" hidden>
@@ -616,9 +637,9 @@ function renderTabs(){
   $('teamTabs').innerHTML=ORDER.map(k=>`<button class="tab ${k===cur?'on':''}" data-k="${k}" style="--tc1:${TEAMS[k].c1};--tc2:${TEAMS[k].c2}"><img src="${LOGOS[TEAMS[k].logo]||''}" alt="">${esc(TEAMS[k].short)} <span class="small">${esc(TEAMS[k].div.split(' ')[0])}</span></button>`).join('');
   document.querySelectorAll('#teamTabs .tab').forEach(b=>b.onclick=()=>{cur=b.dataset.k;ls('cur',cur);renderAll()});
   document.querySelectorAll('#nav button').forEach(b=>{b.classList.toggle('on',b.dataset.v===view);b.onclick=()=>{view=b.dataset.v;ls('view',view);renderAll()}});
-  ['game','practice','notes','playbook','parents','season','drills'].forEach(v=>$('v-'+v).hidden=v!==view);
+  ['game','practice','notes','playbook','parents','chat','season','drills'].forEach(v=>$('v-'+v).hidden=v!==view);
 }
-function renderAll(){applyTheme();renderTabs();if(view==='game'){renderGame();renderRot();preview()}else if(view==='practice')renderPractice();else if(view==='notes')renderNotes();else if(view==='season')renderSeason();else if(view==='playbook')renderPlaybook();else if(view==='parents')renderParents();else renderLib()}
+function renderAll(){applyTheme();renderTabs();if(view==='game'){renderGame();renderRot();preview()}else if(view==='practice')renderPractice();else if(view==='notes')renderNotes();else if(view==='season')renderSeason();else if(view==='playbook')renderPlaybook();else if(view==='parents')renderParents();else if(view==='chat')renderHubChat();else renderLib()}
 
 /* ---------- UI: game ---------- */
 function renderGame(){
@@ -1386,6 +1407,78 @@ async function importHub(file){const m=$('paImpM');if(!file)return;m.textContent
     for(const [path,data] of Object.entries(J.docs||{})){await db.doc(path).set(data);n++;if(n%10===0)m.textContent=` Imported ${n}…`}
     m.textContent=` Done — ${n} items moved over. Reloading…`;setTimeout(()=>location.reload(),1200)}catch(e){m.textContent=' Import failed: '+(e.message||e.code)}}
 
+/* ===== Coaches' Hub: master chat (all three team chats + every "message the coaches" thread) ===== */
+const HC={on:false,dir:{},chat:{},cdm:{},sel:null,msgs:[],moff:null,seen:JSON.parse(localStorage.getItem('hc.seen')||'{}')};
+function hcName(k,u){const d=(HC.dir[k]||{})[u];if(!d)return u===me?'You':'Someone';const p=(d.players||[]).map(x=>String(x).split(' ')[0]).join(' & ');
+  return d.coach?`Coach ${String(d.name||'').split(' ')[0]}`:`${String(d.name||'').split(' ')[0]}${p?` (${p}’s ${(d.rel||'parent').toLowerCase()})`:''}`}
+function hcTime(ms){const d=new Date(ms),n=new Date();const t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return d.toDateString()===n.toDateString()?t:(d.getMonth()+1)+'/'+d.getDate()+' '+t}
+function hcStart(){if(HC.on||!db)return;HC.on=true;
+  ORDER.forEach(k=>{
+    db.collection(`teams/${k}/directory`).onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());HC.dir[k]=o;hcDraw()},()=>{});
+    db.collection(`teams/${k}/chat`).orderBy('at','desc').limit(150).onSnapshot(q=>{HC.chat[k]=q.docs.map(d=>Object.assign({id:d.id},d.data())).reverse();hcDraw();hcBadge()},()=>{});
+    db.collection(`teams/${k}/coachdm`).onSnapshot(q=>{HC.cdm[k]=q.docs.map(d=>Object.assign({id:d.id},d.data()));hcDraw();hcBadge()},()=>{})})}
+function hcThreads(){const L=[];ORDER.forEach(k=>{const c=HC.chat[k]||[];const last=c[c.length-1];
+    L.push({key:'g:'+k,k,kind:'group',title:`${TEAMS[k].short} team chat`,sub:last?`${hcName(k,last.uid)}: ${last.text}`:'No messages yet',at:last?last.at:0,un:c.some(m=>m.at>(HC.seen['g:'+k]||0)&&m.uid!==me)})});
+  ORDER.forEach(k=>(HC.cdm[k]||[]).forEach(t=>{const l=t.last||{};L.push({key:'c:'+k+':'+t.id,k,kind:'coach',fam:t.id,title:hcName(k,t.id),team:TEAMS[k].short,sub:l.text?(l.uid===me?'You: ':'')+l.text:'',at:l.at||0,un:!!(l.at&&l.uid!==me&&l.at>((t.readCoach||{})[me]||0))})}));
+  return L}
+function hcUnread(){return hcThreads().filter(t=>t.un).length}
+function hcBadge(){const n=hcUnread();document.querySelectorAll('[data-v="chat"],[data-hv="chat"]').forEach(b=>{const lab=b.dataset.hv?'<span>Chat</span>':'Chat';b.innerHTML=(b.dataset.hv?HICON.chat:'')+lab+(n?` <span class="pbadge">${n}</span>`:'')})}
+function renderHubChat(){hcStart();$('hcBody').innerHTML=`<div class="hcw"><div class="hcl" id="hcList"></div><div class="hcm" id="hcMain"></div></div>`;hcDraw(true)}
+function hcOpen(key){HC.sel=key;HC.msgs=[];if(HC.moff){HC.moff();HC.moff=null}
+  const [kind,k,fam]=key.split(':');
+  if(kind==='c'){HC.moff=db.collection(`teams/${k}/coachdm/${fam}/msgs`).orderBy('at','asc').limit(300).onSnapshot(q=>{HC.msgs=q.docs.map(d=>Object.assign({id:d.id},d.data()));hcDraw()},()=>{})}
+  document.querySelector('.hcw')&&document.querySelector('.hcw').classList.add('open');hcDraw(true)}
+function hcDraw(force){if(view!=='chat'||!$('hcList'))return;
+  const T2=hcThreads();const groups=T2.filter(t=>t.kind==='group'),coach=T2.filter(t=>t.kind==='coach').sort((a,b)=>b.at-a.at);
+  const row=t=>`<button class="hct ${t.un?'un':''} ${HC.sel===t.key?'on':''}" data-hk="${esc(t.key)}"><img src="${LOGOS[TEAMS[t.k].logo]||''}" alt=""><div><b>${esc(t.title)}</b>${t.team?`<i>${esc(t.team)}</i>`:''}<span>${esc((t.sub||'').slice(0,70))}</span></div><em>${t.at?hcTime(t.at):''}</em></button>`;
+  $('hcList').innerHTML=`<div class="hch">Team chats</div>${groups.map(row).join('')}<div class="hch">Messages to the coaches</div>${coach.length?coach.map(row).join(''):'<p class="small" style="padding:6px 10px">When a family taps “Message the coaches” in their app, it lands here for both of you.</p>'}
+    <p class="small" style="padding:10px">Private messages to just one coach stay private — read and answer those in the team app (Parent view → Chat).</p>`;
+  $('hcList').querySelectorAll('[data-hk]').forEach(b=>b.onclick=()=>hcOpen(b.dataset.hk));
+  const box=$('hcMain');if(!HC.sel){box.innerHTML='<div class="empty" style="padding:40px 10px">Pick a conversation.</div>';return}
+  const [kind,k,fam]=HC.sel.split(':');const list=kind==='g'?(HC.chat[k]||[]):HC.msgs;
+  const keep=$('hcIn')?$('hcIn').value:'';const focus=document.activeElement&&document.activeElement.id==='hcIn';
+  const atEnd=(()=>{const L=$('hcMsgs');return !L||L.scrollHeight-L.scrollTop-L.clientHeight<80})();
+  if(force||!$('hcMsgs')){box.innerHTML=`<div class="hchd"><button class="btn ghost sm" id="hcBack">‹ All chats</button><img src="${LOGOS[TEAMS[k].logo]||''}" alt=""><div><b>${kind==='g'?esc(TEAMS[k].short)+' team chat':esc(hcName(k,fam))}</b><span class="small">${kind==='g'?'Everyone on the team sees this':esc(TEAMS[k].short)+' · both coaches see this'}</span></div></div>
+     <div class="hcmsgs" id="hcMsgs"></div><div class="hcbox"><textarea id="hcIn" rows="2" placeholder="${kind==='g'?'Message the whole team…':'Reply as Coach…'}"></textarea><button class="btn" id="hcGo">Send</button></div>`;
+    $('hcBack').onclick=()=>{HC.sel=null;if(HC.moff){HC.moff();HC.moff=null}document.querySelector('.hcw').classList.remove('open');hcDraw(true)};
+    const go=async()=>{const i=$('hcIn'),t=i.value.trim();if(!t)return;$('hcGo').disabled=true;const at=Date.now();
+      try{if(kind==='g')await db.collection(`teams/${k}/chat`).doc().set({uid:me,name:FB.auth.currentUser.displayName||'Coach',text:t,at});
+        else{await db.collection(`teams/${k}/coachdm/${fam}/msgs`).doc().set({uid:me,text:t,at});await FB.fs.doc(`teams/${k}/coachdm/${fam}`).set({last:{text:t.slice(0,140),at,uid:me},readCoach:{[me]:at}},{merge:true})}
+        i.value=''}catch(e){alert('Didn’t send — '+(e.code||e.message))}$('hcGo').disabled=false;i.focus()};
+    $('hcGo').onclick=go;$('hcIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!/iPhone|iPad|Android/.test(navigator.userAgent)){e.preventDefault();go()}}}
+  let last='';$('hcMsgs').innerHTML=list.length?list.map(m=>{const mine=m.uid===me;const day=new Date(m.at).toDateString();const sep=day!==last?`<div class="hcday">${new Date(m.at).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}</div>`:'';last=day;
+    return sep+`<div class="hcmsg ${mine?'me':''}">${mine?'':`<div class="who">${esc(hcName(k,m.uid))}</div>`}<div class="bub">${esc(m.text||'')}</div><div class="mt">${hcTime(m.at)} · <button class="lk" data-hdel="${esc(m.id)}">Delete</button></div></div>`}).join(''):'<div class="empty">No messages yet.</div>';
+  if(keep&&$('hcIn')&&!$('hcIn').value)$('hcIn').value=keep;if(focus)$('hcIn').focus();
+  if(atEnd||force){const L=$('hcMsgs');L.scrollTop=L.scrollHeight}
+  $('hcMsgs').querySelectorAll('[data-hdel]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';return}
+    try{await db.doc(kind==='g'?`teams/${k}/chat/${b.dataset.hdel}`:`teams/${k}/coachdm/${fam}/msgs/${b.dataset.hdel}`).delete()}catch(e){}});
+  // mark read
+  const mx=Math.max(0,...list.map(m=>m.at||0));
+  if(kind==='g'){if(mx>(HC.seen[HC.sel]||0)){HC.seen[HC.sel]=mx;localStorage.setItem('hc.seen',JSON.stringify(HC.seen));hcBadge()}}
+  else{const t=(HC.cdm[k]||[]).find(x=>x.id===fam);if(t&&t.last&&t.last.at>((t.readCoach||{})[me]||0))FB.fs.doc(`teams/${k}/coachdm/${fam}`).set({readCoach:{[me]:Date.now()}},{merge:true}).catch(()=>{})}}
+
+/* ===== bottom tab bar for phones ===== */
+const HICON={
+ game:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/></svg>',
+ practice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+ chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>',
+ parents:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .3 5.5 2.6 5.5 5.8"/></svg>',
+ more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'};
+function hbarInit(){if(document.getElementById('hbar'))return;
+  const n=document.createElement('nav');n.id='hbar';n.className='hbar';
+  n.innerHTML=[['game','Game day'],['practice','Practice'],['chat','Chat'],['parents','Parents'],['more','More']].map(([k,l])=>`<button data-hv="${k}">${HICON[k]}<span>${l}</span></button>`).join('');
+  document.body.appendChild(n);
+  n.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{const v=b.dataset.hv;if(v==='more')return hbarMore();view=v;ls('view',view);renderAll();window.scrollTo(0,0)});
+  hbarSync();hcBadge()}
+function hbarSync(){const b=document.getElementById('hbar');if(!b)return;const inMore=['notes','playbook','season','drills'].includes(view);b.querySelectorAll('[data-hv]').forEach(x=>x.classList.toggle('on',x.dataset.hv===view||(x.dataset.hv==='more'&&inMore)))}
+function hbarMore(){const ov=document.createElement('div');ov.className='hmore';const pv=document.getElementById('hubParent');
+  ov.innerHTML=`<div class="hms"><div class="grab"></div>${[['playbook','📋 Playbook'],['notes','📝 Work-on notes'],['season','🏆 Season & standings'],['drills','🏀 Drill library']].map(([k,l])=>`<button data-mv="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}
+    <hr><a href="${pv?pv.href:'#'}" target="_blank" rel="noopener">👀 ${esc(T().short)} parent view</a><button data-act="rf">↻ Refresh</button><button data-act="out" style="color:#b3261e">Sign out</button><button data-act="x" class="cl">Close</button></div>`;
+  document.body.appendChild(ov);const close=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)close()};
+  ov.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{view=b.dataset.mv;ls('view',view);close();renderAll();window.scrollTo(0,0)});
+  ov.querySelector('[data-act="rf"]').onclick=()=>location.reload();ov.querySelector('[data-act="x"]').onclick=close;
+  ov.querySelector('[data-act="out"]').onclick=async()=>{await FB.auth.signOut();location.reload()}}
+
 const COACHDB={doc:p=>{const r=FB.db.doc(p);return Object.assign({},r,{set:(v,o)=>{if(/^(kit|practices|sched|config|box|standings)\//.test(p))window.LOCAL_EDIT=Date.now();return r.set(v,o)},onSnapshot:(f,e)=>r.onSnapshot(s=>{f(s);schedulePublish()},e)})},
   collection:p=>{const c=FB.db.collection(p);return Object.assign({},c,{onSnapshot:(f,e)=>c.onSnapshot(q=>{f(q);schedulePublish()},e)})}};
 /* ---------- dictation ---------- */
@@ -1415,7 +1508,7 @@ async function boot(){
   if(!FB.ready){syncMsg('Setup isn’t finished — the Firebase settings are missing.');return}
   dl=DLSHIM;dict=DICTSHIM;
   user=await coachGate();me=user.uid;db=COACHDB;
-  syncMsg('');loadScout();watchPending();{const pv=document.getElementById('hubParent');pv.hidden=false;const setPv=()=>{pv.href='../'+TPATH[cur]+'/';pv.textContent='👀 '+TEAMS[cur].short+' parent view'};setPv();setInterval(setPv,1000);const b=document.getElementById('hubOut');b.hidden=false;b.title='Signed in as '+(user.email||'');b.onclick=async()=>{await FB.auth.signOut();location.reload()}}
+  syncMsg('');loadScout();watchPending();hbarInit();hcStart();{const _ra=renderAll;renderAll=function(){_ra();hbarSync();hcBadge()}}{const pv=document.getElementById('hubParent');pv.hidden=false;const setPv=()=>{pv.href='../'+TPATH[cur]+'/';pv.textContent='👀 '+TEAMS[cur].short+' parent view'};setPv();setInterval(setPv,1000);const b=document.getElementById('hubOut');b.hidden=false;b.title='Signed in as '+(user.email||'');b.onclick=async()=>{await FB.auth.signOut();location.reload()}}
   ORDER.forEach(k=>db.doc('kit/'+k).onSnapshot(s=>{if(!s.exists){if(S.t[k]&&!S.t[k].sample)save(k);return}if(s.metadata&&s.metadata.hasPendingWrites)return;if(Date.now()-(lastLocal[k]||0)<2500)return;S.t[k]=JSON.parse(JSON.stringify(s.data()));ls('kit.'+k,S.t[k]);if(k===cur&&view==='game'){renderGame();renderRot();preview()}},e=>syncMsg('Shared copy unavailable ('+e.code+').')));
   db.collection('notes').onSnapshot(q=>{S.notes=q.docs.map(d=>Object.assign({id:d.id},JSON.parse(JSON.stringify(d.data()))));ls('notes',S.notes);if(view==='notes')renderNotes();if(view==='practice')renderPlan()},()=>{});
   db.collection('practices').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=Object.assign({id:d.id},JSON.parse(JSON.stringify(d.data()))));S.prs=o;ls('prs',o);if(view==='practice')renderPractice()},()=>{});

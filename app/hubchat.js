@@ -1,0 +1,71 @@
+/* ===== Coaches' Hub: master chat (all three team chats + every "message the coaches" thread) ===== */
+const HC={on:false,dir:{},chat:{},cdm:{},sel:null,msgs:[],moff:null,seen:JSON.parse(localStorage.getItem('hc.seen')||'{}')};
+function hcName(k,u){const d=(HC.dir[k]||{})[u];if(!d)return u===me?'You':'Someone';const p=(d.players||[]).map(x=>String(x).split(' ')[0]).join(' & ');
+  return d.coach?`Coach ${String(d.name||'').split(' ')[0]}`:`${String(d.name||'').split(' ')[0]}${p?` (${p}’s ${(d.rel||'parent').toLowerCase()})`:''}`}
+function hcTime(ms){const d=new Date(ms),n=new Date();const t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return d.toDateString()===n.toDateString()?t:(d.getMonth()+1)+'/'+d.getDate()+' '+t}
+function hcStart(){if(HC.on||!db)return;HC.on=true;
+  ORDER.forEach(k=>{
+    db.collection(`teams/${k}/directory`).onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());HC.dir[k]=o;hcDraw()},()=>{});
+    db.collection(`teams/${k}/chat`).orderBy('at','desc').limit(150).onSnapshot(q=>{HC.chat[k]=q.docs.map(d=>Object.assign({id:d.id},d.data())).reverse();hcDraw();hcBadge()},()=>{});
+    db.collection(`teams/${k}/coachdm`).onSnapshot(q=>{HC.cdm[k]=q.docs.map(d=>Object.assign({id:d.id},d.data()));hcDraw();hcBadge()},()=>{})})}
+function hcThreads(){const L=[];ORDER.forEach(k=>{const c=HC.chat[k]||[];const last=c[c.length-1];
+    L.push({key:'g:'+k,k,kind:'group',title:`${TEAMS[k].short} team chat`,sub:last?`${hcName(k,last.uid)}: ${last.text}`:'No messages yet',at:last?last.at:0,un:c.some(m=>m.at>(HC.seen['g:'+k]||0)&&m.uid!==me)})});
+  ORDER.forEach(k=>(HC.cdm[k]||[]).forEach(t=>{const l=t.last||{};L.push({key:'c:'+k+':'+t.id,k,kind:'coach',fam:t.id,title:hcName(k,t.id),team:TEAMS[k].short,sub:l.text?(l.uid===me?'You: ':'')+l.text:'',at:l.at||0,un:!!(l.at&&l.uid!==me&&l.at>((t.readCoach||{})[me]||0))})}));
+  return L}
+function hcUnread(){return hcThreads().filter(t=>t.un).length}
+function hcBadge(){const n=hcUnread();document.querySelectorAll('[data-v="chat"],[data-hv="chat"]').forEach(b=>{const lab=b.dataset.hv?'<span>Chat</span>':'Chat';b.innerHTML=(b.dataset.hv?HICON.chat:'')+lab+(n?` <span class="pbadge">${n}</span>`:'')})}
+function renderHubChat(){hcStart();$('hcBody').innerHTML=`<div class="hcw"><div class="hcl" id="hcList"></div><div class="hcm" id="hcMain"></div></div>`;hcDraw(true)}
+function hcOpen(key){HC.sel=key;HC.msgs=[];if(HC.moff){HC.moff();HC.moff=null}
+  const [kind,k,fam]=key.split(':');
+  if(kind==='c'){HC.moff=db.collection(`teams/${k}/coachdm/${fam}/msgs`).orderBy('at','asc').limit(300).onSnapshot(q=>{HC.msgs=q.docs.map(d=>Object.assign({id:d.id},d.data()));hcDraw()},()=>{})}
+  document.querySelector('.hcw')&&document.querySelector('.hcw').classList.add('open');hcDraw(true)}
+function hcDraw(force){if(view!=='chat'||!$('hcList'))return;
+  const T2=hcThreads();const groups=T2.filter(t=>t.kind==='group'),coach=T2.filter(t=>t.kind==='coach').sort((a,b)=>b.at-a.at);
+  const row=t=>`<button class="hct ${t.un?'un':''} ${HC.sel===t.key?'on':''}" data-hk="${esc(t.key)}"><img src="${LOGOS[TEAMS[t.k].logo]||''}" alt=""><div><b>${esc(t.title)}</b>${t.team?`<i>${esc(t.team)}</i>`:''}<span>${esc((t.sub||'').slice(0,70))}</span></div><em>${t.at?hcTime(t.at):''}</em></button>`;
+  $('hcList').innerHTML=`<div class="hch">Team chats</div>${groups.map(row).join('')}<div class="hch">Messages to the coaches</div>${coach.length?coach.map(row).join(''):'<p class="small" style="padding:6px 10px">When a family taps “Message the coaches” in their app, it lands here for both of you.</p>'}
+    <p class="small" style="padding:10px">Private messages to just one coach stay private — read and answer those in the team app (Parent view → Chat).</p>`;
+  $('hcList').querySelectorAll('[data-hk]').forEach(b=>b.onclick=()=>hcOpen(b.dataset.hk));
+  const box=$('hcMain');if(!HC.sel){box.innerHTML='<div class="empty" style="padding:40px 10px">Pick a conversation.</div>';return}
+  const [kind,k,fam]=HC.sel.split(':');const list=kind==='g'?(HC.chat[k]||[]):HC.msgs;
+  const keep=$('hcIn')?$('hcIn').value:'';const focus=document.activeElement&&document.activeElement.id==='hcIn';
+  const atEnd=(()=>{const L=$('hcMsgs');return !L||L.scrollHeight-L.scrollTop-L.clientHeight<80})();
+  if(force||!$('hcMsgs')){box.innerHTML=`<div class="hchd"><button class="btn ghost sm" id="hcBack">‹ All chats</button><img src="${LOGOS[TEAMS[k].logo]||''}" alt=""><div><b>${kind==='g'?esc(TEAMS[k].short)+' team chat':esc(hcName(k,fam))}</b><span class="small">${kind==='g'?'Everyone on the team sees this':esc(TEAMS[k].short)+' · both coaches see this'}</span></div></div>
+     <div class="hcmsgs" id="hcMsgs"></div><div class="hcbox"><textarea id="hcIn" rows="2" placeholder="${kind==='g'?'Message the whole team…':'Reply as Coach…'}"></textarea><button class="btn" id="hcGo">Send</button></div>`;
+    $('hcBack').onclick=()=>{HC.sel=null;if(HC.moff){HC.moff();HC.moff=null}document.querySelector('.hcw').classList.remove('open');hcDraw(true)};
+    const go=async()=>{const i=$('hcIn'),t=i.value.trim();if(!t)return;$('hcGo').disabled=true;const at=Date.now();
+      try{if(kind==='g')await db.collection(`teams/${k}/chat`).doc().set({uid:me,name:FB.auth.currentUser.displayName||'Coach',text:t,at});
+        else{await db.collection(`teams/${k}/coachdm/${fam}/msgs`).doc().set({uid:me,text:t,at});await FB.fs.doc(`teams/${k}/coachdm/${fam}`).set({last:{text:t.slice(0,140),at,uid:me},readCoach:{[me]:at}},{merge:true})}
+        i.value=''}catch(e){alert('Didn’t send — '+(e.code||e.message))}$('hcGo').disabled=false;i.focus()};
+    $('hcGo').onclick=go;$('hcIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!/iPhone|iPad|Android/.test(navigator.userAgent)){e.preventDefault();go()}}}
+  let last='';$('hcMsgs').innerHTML=list.length?list.map(m=>{const mine=m.uid===me;const day=new Date(m.at).toDateString();const sep=day!==last?`<div class="hcday">${new Date(m.at).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}</div>`:'';last=day;
+    return sep+`<div class="hcmsg ${mine?'me':''}">${mine?'':`<div class="who">${esc(hcName(k,m.uid))}</div>`}<div class="bub">${esc(m.text||'')}</div><div class="mt">${hcTime(m.at)} · <button class="lk" data-hdel="${esc(m.id)}">Delete</button></div></div>`}).join(''):'<div class="empty">No messages yet.</div>';
+  if(keep&&$('hcIn')&&!$('hcIn').value)$('hcIn').value=keep;if(focus)$('hcIn').focus();
+  if(atEnd||force){const L=$('hcMsgs');L.scrollTop=L.scrollHeight}
+  $('hcMsgs').querySelectorAll('[data-hdel]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';return}
+    try{await db.doc(kind==='g'?`teams/${k}/chat/${b.dataset.hdel}`:`teams/${k}/coachdm/${fam}/msgs/${b.dataset.hdel}`).delete()}catch(e){}});
+  // mark read
+  const mx=Math.max(0,...list.map(m=>m.at||0));
+  if(kind==='g'){if(mx>(HC.seen[HC.sel]||0)){HC.seen[HC.sel]=mx;localStorage.setItem('hc.seen',JSON.stringify(HC.seen));hcBadge()}}
+  else{const t=(HC.cdm[k]||[]).find(x=>x.id===fam);if(t&&t.last&&t.last.at>((t.readCoach||{})[me]||0))FB.fs.doc(`teams/${k}/coachdm/${fam}`).set({readCoach:{[me]:Date.now()}},{merge:true}).catch(()=>{})}}
+
+/* ===== bottom tab bar for phones ===== */
+const HICON={
+ game:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/></svg>',
+ practice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+ chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>',
+ parents:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .3 5.5 2.6 5.5 5.8"/></svg>',
+ more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'};
+function hbarInit(){if(document.getElementById('hbar'))return;
+  const n=document.createElement('nav');n.id='hbar';n.className='hbar';
+  n.innerHTML=[['game','Game day'],['practice','Practice'],['chat','Chat'],['parents','Parents'],['more','More']].map(([k,l])=>`<button data-hv="${k}">${HICON[k]}<span>${l}</span></button>`).join('');
+  document.body.appendChild(n);
+  n.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{const v=b.dataset.hv;if(v==='more')return hbarMore();view=v;ls('view',view);renderAll();window.scrollTo(0,0)});
+  hbarSync();hcBadge()}
+function hbarSync(){const b=document.getElementById('hbar');if(!b)return;const inMore=['notes','playbook','season','drills'].includes(view);b.querySelectorAll('[data-hv]').forEach(x=>x.classList.toggle('on',x.dataset.hv===view||(x.dataset.hv==='more'&&inMore)))}
+function hbarMore(){const ov=document.createElement('div');ov.className='hmore';const pv=document.getElementById('hubParent');
+  ov.innerHTML=`<div class="hms"><div class="grab"></div>${[['playbook','📋 Playbook'],['notes','📝 Work-on notes'],['season','🏆 Season & standings'],['drills','🏀 Drill library']].map(([k,l])=>`<button data-mv="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}
+    <hr><a href="${pv?pv.href:'#'}" target="_blank" rel="noopener">👀 ${esc(T().short)} parent view</a><button data-act="rf">↻ Refresh</button><button data-act="out" style="color:#b3261e">Sign out</button><button data-act="x" class="cl">Close</button></div>`;
+  document.body.appendChild(ov);const close=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)close()};
+  ov.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{view=b.dataset.mv;ls('view',view);close();renderAll();window.scrollTo(0,0)});
+  ov.querySelector('[data-act="rf"]').onclick=()=>location.reload();ov.querySelector('[data-act="x"]').onclick=close;
+  ov.querySelector('[data-act="out"]').onclick=async()=>{await FB.auth.signOut();location.reload()}}
