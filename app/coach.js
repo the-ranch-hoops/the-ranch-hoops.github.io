@@ -72,9 +72,9 @@ function schedulePublish(){clearTimeout(pubTimer);pubTimer=setTimeout(publishAll
 async function publishAll(){if(!db||!FB.auth.currentUser)return;const changes=[];
   for(const k of ORDER){const parts={feed:feedFor(k),roster:rosterFor(k),season:seasonFor(k)};
     for(const [n,v] of Object.entries(parts)){const j=JSON.stringify(v);if(PUB[k+n]===j)continue;
-      if(n==='feed'&&PUB[k+n]){changes.push(...diffEvents(k,JSON.parse(PUB[k+n]).events,v.events))}
+      if(n==='feed'&&PUB[k+n]&&Date.now()-(window.LOCAL_EDIT||0)<20000){if(!ALERT_BASE[k])ALERT_BASE[k]=JSON.parse(PUB[k+n]).events;changes.push(1)}
       PUB[k+n]=j;try{await db.doc(`teams/${k}/public/${n}`).set(Object.assign({},v,{at:Date.now()}))}catch(e){console.warn('publish',k,n,e)}}}
-  if(changes.length&&Date.now()-(window.LOCAL_EDIT||0)<20000)offerAlert(changes)}
+  if(changes.length)queueAlert()}
 function diffEvents(k,a,b){const today=ymd(new Date()),A={},B={},out=[];a.forEach(e=>A[e.id]=e);b.forEach(e=>B[e.id]=e);
   const nm=e=>(e.type==='game'?'Game '+(e.ha==='HOME'?'vs ':'@ ')+e.oppShort:'Practice')+' '+fmtD(e.date);
   b.forEach(e=>{const o=A[e.id];if(e.date<today&&(!o||o.date<today))return;
@@ -88,11 +88,25 @@ function diffEvents(k,a,b){const today=ymd(new Date()),A={},B={},out=[];a.forEac
   return out}
 function fmtD(s){const d=pd(s);return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+(d.getMonth()+1)+'/'+d.getDate()}
 function t12x(hm){if(!hm)return '';let [h,m]=hm.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap}
-function offerAlert(ch){let bar=document.getElementById('pubBar');if(!bar){bar=document.createElement('div');bar.id='pubBar';document.body.appendChild(bar)}
-  const byK={};ch.forEach(c=>(byK[c.k]=byK[c.k]||[]).push(c.t));
-  bar.innerHTML=`<div><b>Schedule change sent to the team app${Object.keys(byK).length>1?'s':''}.</b>${Object.entries(byK).map(([k,L])=>`<div class="small">${esc(TEAMS[k].short)}: ${L.map(esc).join(' · ')}</div>`).join('')}</div><div class="btnrow" style="margin:6px 0 0"><button class="btn sm" id="pbAl">🔔 Alert parents</button><button class="btn ghost sm" id="pbNo">No alert</button></div>`;
-  bar.querySelector('#pbNo').onclick=()=>bar.remove();
-  bar.querySelector('#pbAl').onclick=async()=>{for(const [k,L] of Object.entries(byK)){await savePost({kind:'change',title:'Schedule change',body:L.join('\n'),teams:[k],notify:true,pinned:false,files:[]})}bar.remove()}}
+const ALERT_BASE={};let alertTimer=null;
+function queueAlert(){clearTimeout(alertTimer);alertTimer=setTimeout(()=>{if(Date.now()-(window.LOCAL_EDIT||0)<6000||document.querySelector('.alertov'))return queueAlert();showAlert()},6500)}
+function showAlert(){const items=[];
+  for(const k of Object.keys(ALERT_BASE)){const cur=JSON.parse(PUB[k+'feed']||'{"events":[]}').events;const L=diffEvents(k,ALERT_BASE[k],cur).map(c=>c.t);delete ALERT_BASE[k];if(L.length)items.push({k,L})}
+  if(!items.length)return;
+  const ov=document.createElement('div');ov.className='alertov';
+  ov.innerHTML=`<div class="alertbox"><div class="ak">Schedule changed</div><h3>Do you want to message the team?</h3>
+    ${items.map(({k,L})=>`<div class="aitem"><div class="at"><img src="${LOGOS[TEAMS[k].logo]||''}" alt=""><b>${esc(TEAMS[k].name)}</b></div>
+      <textarea data-ak="${k}" rows="${Math.min(8,L.length+2)}">${esc('Schedule update:\n'+L.map(x=>'• '+x).join('\n'))}</textarea></div>`).join('')}
+    <label class="ck"><input type="checkbox" id="alChat" checked> Also post it in team chat</label>
+    <div class="small" style="margin:4px 0 12px">Families get a phone alert and see it pinned in News. The schedule in their app is already updated either way.</div>
+    <div class="abtns"><button class="btn" id="alYes">📣 Message the team</button><button class="btn ghost" id="alNo">Don’t message the team</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#alNo').onclick=()=>ov.remove();
+  ov.querySelector('#alYes').onclick=async()=>{const b=ov.querySelector('#alYes');b.disabled=true;b.textContent='Sending…';
+    for(const ta of ov.querySelectorAll('[data-ak]')){const k=ta.dataset.ak,txt=ta.value.trim();if(!txt)continue;
+      try{await savePost({kind:'change',title:'Schedule change',body:txt.replace(/^Schedule update:\n?/,''),teams:[k],notify:true,pinned:false,files:[]});
+        if(ov.querySelector('#alChat').checked)await db.collection(`teams/${k}/chat`).doc().set({uid:me,name:FB.auth.currentUser.displayName||'Coach',text:txt,at:Date.now()})}catch(e){alert('Didn’t send to '+TEAMS[k].short+': '+(e.code||e.message))}}
+    ov.remove()}}
 
 /* ---------- Parents tab ---------- */
 const PZ={k:null,members:[],posts:[],rsvp:{},off:[]};

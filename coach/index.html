@@ -10,8 +10,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796772553"></script>
-<script src="../app/fb.js?v=1796772553"></script>
+<script src="../app/firebase-config.js?v=1796772984"></script>
+<script src="../app/fb.js?v=1796772984"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -119,6 +119,11 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 /*mobile-hdr*/@media (max-width:760px){.top{position:sticky;top:0;z-index:60;gap:8px 8px!important;padding-bottom:8px!important}.top .lg{width:34px!important;height:34px!important}.top h1{font-size:22px!important}.top .who{display:none}
  .nav{order:5;width:100%;flex-wrap:nowrap!important;overflow-x:auto;margin-left:0!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}.nav::-webkit-scrollbar{display:none}.nav button{flex:none;padding:8px 12px!important}
  .hubout{padding:7px 10px!important;font-size:13px!important;margin-left:0!important}#hubRf{margin-left:auto!important}}
+/*alert*/.alertov{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.alertbox{background:var(--card);color:var(--ink);border-radius:16px;max-width:520px;width:100%;padding:18px;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.alertbox .ak{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--golddk)}.alertbox h3{margin:4px 0 12px;font-size:20px}
+.aitem{margin-bottom:10px}.aitem .at{display:flex;align-items:center;gap:8px;margin-bottom:4px}.aitem img{width:26px;height:26px;object-fit:contain}.aitem textarea{width:100%;font-size:15px}
+.abtns{display:flex;flex-direction:column;gap:8px}.abtns .btn{width:100%;justify-content:center;min-height:46px;font-size:16px}
 /*hbar*/.hbar{display:none}
 @media (max-width:760px){.hbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--card);border-top:1px solid var(--line);justify-content:space-around;padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px))}
  .hbar button{flex:1;border:0;background:none;color:var(--mute);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;position:relative}
@@ -142,6 +147,16 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 /*safe-cover*/html{background:#111}body:before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#111;z-index:90}.top{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}
 .hubout{margin-left:10px;text-decoration:none;display:inline-flex;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;align-self:center}.hubout:hover{background:rgba(255,255,255,.1)}
 .chip .x{border:0;background:none;color:inherit;font-weight:800;margin-left:4px;padding:0}
+.prmode{display:flex;gap:6px;margin-bottom:10px}.prmode .chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.mocal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.mdw{font-size:11px;font-weight:800;color:var(--mute);text-align:center;padding:2px 0}
+.md{min-height:96px;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--card);display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.md.om{opacity:.45}.md.td{outline:2px solid var(--gold)}.md.off{background:repeating-linear-gradient(135deg,var(--card) 0 7px,var(--soft) 7px 14px)}
+.mdn{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800}.madd{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:6px;width:22px;height:20px;line-height:16px;padding:0;font-weight:800;opacity:.55}.madd:hover{opacity:1}
+.mc{display:flex;align-items:center;gap:3px;border:0;border-radius:5px;font-size:10.5px;font-weight:800;padding:2px 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;font-family:inherit}
+.mc img{width:13px;height:13px;object-fit:contain;flex:none}.mc.g{background:var(--c2);color:#fff;box-shadow:inset 3px 0 0 var(--c1)}.mc.p{background:var(--soft);color:var(--ink);border:1px solid var(--line);box-shadow:inset 3px 0 0 var(--c1)}.mc.p.sel{outline:2px solid var(--gold)}
+.mc.x{background:none;color:#b3261e;text-decoration:line-through;font-weight:700}.mc.o{background:none;color:var(--mute);font-weight:700}.mc.t{background:none;color:var(--mute);font-weight:600;font-style:italic}
+.molg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}.molg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.molg .g{background:#15171b}.molg .p{background:var(--soft);border:1px solid var(--line)}.molg .x{background:#f3c9c5}.molg .o{background:repeating-linear-gradient(135deg,#fff 0 3px,#ccc 3px 6px)}.molg .t{border:1px dashed var(--mute)}
+@media (max-width:760px){.md{min-height:78px;padding:2px}.mc{font-size:9px;padding:1px 2px}.mc img{width:10px;height:10px}.madd{width:18px;height:16px;line-height:12px;font-size:11px}}
 .dgov{position:fixed;inset:0;background:rgba(10,12,16,.62);z-index:50;overflow:auto;padding:16px;display:flex;align-items:flex-start;justify-content:center}
 .dgbox{background:var(--card);color:var(--ink);border-radius:16px;max-width:760px;width:100%;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);margin:auto 0}
 .dghd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}.dghd h3{margin:2px 0 0;font-size:20px}
@@ -402,8 +417,11 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
   <!-- ================= PRACTICE ================= -->
   <section id="v-practice" hidden>
     <div class="panel">
-      <h2>Next two weeks <span class="r"><button class="btn ghost sm" id="wkPrev">◀</button> <span id="wkLbl"></span> <button class="btn ghost sm" id="wkNext">▶</button></span></h2>
-      <div class="wk" id="week"></div>
+      <div class="prmode"><button class="chip" data-pm="wk">Two weeks</button><button class="chip" data-pm="mo">Month calendar</button></div>
+      <div id="wkWrap"><h2>Next two weeks <span class="r"><button class="btn ghost sm" id="wkPrev">◀</button> <span id="wkLbl"></span> <button class="btn ghost sm" id="wkNext">▶</button></span></h2>
+      <div class="wk" id="week"></div></div>
+      <div id="moWrap" hidden><h2><span id="moLbl"></span> <span class="r"><button class="btn ghost sm" id="moPrev">◀</button> <button class="btn ghost sm" id="moToday">Today</button> <button class="btn ghost sm" id="moNext">▶</button></span></h2>
+      <div class="mocal" id="moCal"></div><div class="molg"><span><i class="g"></i>Game</span><span><i class="p"></i>Practice</span><span><i class="x"></i>Cancelled</span><span><i class="o"></i>Week off</span><span><i class="t"></i>No gym booked yet</span><span>Tap + on an open day to book a practice</span></div></div>
       <div class="btnrow"><button class="btn" id="newPr">+ Add a practice</button><button class="btn ghost" id="slotsBtn">Recurring slots</button><span class="small">Double border = game day.</span></div>
       <div id="slotsBox" hidden></div>
     </div>
@@ -724,7 +742,29 @@ function itemsOn(date){const d=pd(date),out=[];
   slots().forEach(sl=>{if(sl.dow===d.getDay()){const id=prId(sl.team,date,sl.start);if(!S.prs[id])out.push({id,team:sl.team,date,start:sl.start,end:sl.end,loc:sl.loc,virtual:true})}});
   Object.values(S.prs).forEach(p=>{if(p.date===date&&!p.cancelled)out.push(p)});
   return out.sort((a,b)=>a.start.localeCompare(b.start))}
+let prMode=ls('prMode')||'wk',moOff=0;
+function prOff(k,ds){const T0=(typeof TINFO!=='undefined'&&TINFO[k])||{};return (T0.off||[]).find(o=>ds>=o.from&&ds<=o.to&&o.scope!=='games')}
+function prGymThru(k){return typeof gymThru==='function'?gymThru(k):''}
+function renderMonth(){const t=new Date();const base=new Date(t.getFullYear(),t.getMonth()+moOff,1);const y=base.getFullYear(),m=base.getMonth();const today=ymd(new Date());
+  $('moLbl').textContent=base.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const start=new Date(y,m,1-new Date(y,m,1).getDay());let h=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="mdw">${x}</div>`).join('');
+  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);if(i>=35&&d.getMonth()!==m)break;const ds=ymd(d);
+    const gms=ORDER.map(k=>({k,g:gameOn(k,ds)})).filter(x=>x.g);const its=itemsOn(ds);const cx=Object.values(S.prs).filter(p=>p.date===ds&&p.cancelled);
+    const offs=ORDER.filter(k=>prOff(k,ds));const tbd=ORDER.filter(k=>{const g=prGymThru(k);return g&&ds>g&&slots().some(sl=>sl.team===k&&sl.dow===d.getDay())&&!prOff(k,ds)});
+    h+=`<div class="md ${d.getMonth()!==m?'om':''} ${ds===today?'td':''} ${offs.length?'off':''}"><div class="mdn"><span>${d.getDate()}</span><button class="madd" data-add="${ds}" title="Book a practice on ${ds}">+</button></div>
+      ${gms.map(x=>`<button class="mc g" data-gk="${x.k}" style="--c1:${TEAMS[x.k].c1};--c2:${TEAMS[x.k].c2}"><img src="${LOGOS[TEAMS[x.k].logo]||''}" alt="">${esc(x.g.time.replace(/\s?[AP]M/,''))} ${x.g.ha==='HOME'?'vs':'@'} ${esc(String(x.g.opp).split(' ').slice(-1)[0])}</button>`).join('')}
+      ${its.map(p=>`<button class="mc p ${selPr===p.id?'sel':''}" data-id="${esc(p.id)}" style="--c1:${TEAMS[p.team].c1};--c2:${TEAMS[p.team].c2}"><img src="${LOGOS[TEAMS[p.team].logo]||''}" alt="">${t12(p.start).replace(/\s?[AP]M/,'')} ${esc(String(p.loc).split(' ')[0])}${p.plan&&p.plan.length?' ✓':''}</button>`).join('')}
+      ${cx.map(p=>`<div class="mc x" style="--c1:${TEAMS[p.team].c1}"><img src="${LOGOS[TEAMS[p.team].logo]||''}" alt="">cancelled</div>`).join('')}
+      ${offs.map(k=>`<div class="mc o">${esc(TEAMS[k].short)} off</div>`).join('')}${tbd.map(k=>`<div class="mc t">${esc(TEAMS[k].short)} gym TBD</div>`).join('')}</div>`}
+  $('moCal').innerHTML=h;
+  $('moCal').querySelectorAll('.mc[data-id]').forEach(b=>b.onclick=()=>{selPr=b.dataset.id;const it=findItem(selPr);if(it&&it.team!==cur){cur=it.team;ls('cur',cur);applyTheme();renderTabs()}renderPractice();setTimeout(()=>{const pb=$('planBox');if(pb)pb.scrollIntoView({behavior:'smooth'})},50)});
+  $('moCal').querySelectorAll('.mc[data-gk]').forEach(b=>b.onclick=()=>{cur=b.dataset.gk;ls('cur',cur);view='game';ls('view',view);renderAll()});
+  $('moCal').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const ds=b.dataset.add;const sl=slots().find(x=>x.team===cur)||{start:'18:30',end:'19:30',loc:LOC[0]};const id=prId(cur,ds,sl.start)+'_'+Date.now().toString(36);
+    S.prs[id]={id,team:cur,date:ds,start:sl.start,end:sl.end,loc:sl.loc||LOC[0],plan:[],focus:'',by:me,at:Date.now()};selPr=id;savePr(id);renderPractice();setTimeout(()=>{const pb=$('planBox');if(pb)pb.scrollIntoView({behavior:'smooth'})},50)});
+  $('moPrev').onclick=()=>{moOff--;renderMonth()};$('moNext').onclick=()=>{moOff++;renderMonth()};$('moToday').onclick=()=>{moOff=0;renderMonth()}}
 function renderPractice(){
+  document.querySelectorAll('[data-pm]').forEach(b=>{b.classList.toggle('on',b.dataset.pm===prMode);b.onclick=()=>{prMode=b.dataset.pm;ls('prMode',prMode);renderPractice()}});
+  $('wkWrap').hidden=prMode!=='wk';$('moWrap').hidden=prMode!=='mo';if(prMode==='mo')renderMonth();
   const days=weekDays();const today=ymd(new Date());
   $('wkLbl').textContent=days[0].toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+days[13].toLocaleDateString(undefined,{month:'short',day:'numeric'});
   const show=k=>true;
@@ -791,7 +831,7 @@ function renderPlan(){
       <div><input type="number" min="1" max="60" data-i="${i}" data-f="m" value="${b.m}" aria-label="Minutes"><div class="small">min</div></div>
       <div style="display:flex;flex-direction:column;gap:4px"><button class="btn ghost sm" data-up="${i}" title="Move up">▲</button><button class="btn ghost sm" data-rm="${i}" title="Remove">✕</button></div></div>`}).join('')}</div>
    <div class="btnrow"><button class="btn ghost sm" id="bAdd">+ Add block</button><button class="btn ghost sm" id="bSug">↻ Rebuild from notes</button><button class="btn ghost sm" id="bLast">⧉ Copy last practice</button></div>
-   <div class="btnrow"><button class="btn" id="pSave">${isSug?'Save this plan':'Save changes'}</button><button class="btn gold" id="pDl">⬇ Download plan to print</button>${it.virtual?'':`<button class="btn ghost" id="pDel">Cancel this practice</button>`}<span class="small" id="pMsg"></span></div></div>`;
+   <div class="btnrow"><button class="btn" id="pSave">${isSug?'Save this plan':'Save changes'}</button><button class="btn gold" id="pDl">⬇ Download plan to print</button><button class="btn ghost" id="pDel">Cancel this practice</button><span class="small" id="pMsg"></span></div></div>`;
   const P=JSON.parse(JSON.stringify(plan));
   const commit=()=>{const base=S.prs[it.id]||Object.assign({},it,{virtual:false,by:me,at:Date.now()});delete base.virtual;base.plan=P;base.date=$('pDate').value||it.date;base.start=$('pStart').value||it.start;base.end=$('pEnd').value||it.end;base.team=$('pTeam').value;const lo=$('pLoc').value;base.loc=lo===LOC[3]?($('pLocO').value||'Other'):lo;base.focus=$('pFocus').value;S.prs[it.id]=base;savePr(it.id)};
   box.querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{const b=P[+el.dataset.i];const f=el.dataset.f;b[f]=f==='m'?+el.value:el.value;if(f==='d')b.cat=DRX(el.value).cat||b.cat;commit();renderPlan()});
@@ -803,7 +843,7 @@ function renderPlan(){
   loadImgs(box);
   ['pDate','pStart','pEnd','pTeam','pLoc','pLocO','pFocus'].forEach(id=>$(id).onchange=()=>{commit();renderPractice()});
   $('pSave').onclick=()=>{commit();$('pMsg').textContent='Saved for both of you.';renderPractice()};
-  if($('pDel'))$('pDel').onclick=e=>{if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Tap again to cancel it';return}S.prs[it.id].cancelled=true;savePr(it.id);selPr=null;renderPractice()};
+  if($('pDel'))$('pDel').onclick=e=>{if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Tap again to cancel it';return}commit();S.prs[it.id].cancelled=true;savePr(it.id);selPr=null;renderPractice()};
   $('pDl').onclick=async()=>{commit();const p=S.prs[it.id];for(const b of p.plan){const d=DRX(b.d);if(d.play)await playImg(d.play)}const name=`${t.short}_Practice_${p.date}.html`;if(!dl){$('pMsg').textContent='Downloads aren’t available in this view.';return}
     try{await dl.save({filename:name,data:new Blob([practiceDoc(p)],{type:'text/html'})});$('pMsg').textContent='Saved '+name}catch(e){$('pMsg').textContent=e&&e.code==='declined'?'Download cancelled.':'Download didn’t go through.'}};
 }
@@ -1262,9 +1302,9 @@ function schedulePublish(){clearTimeout(pubTimer);pubTimer=setTimeout(publishAll
 async function publishAll(){if(!db||!FB.auth.currentUser)return;const changes=[];
   for(const k of ORDER){const parts={feed:feedFor(k),roster:rosterFor(k),season:seasonFor(k)};
     for(const [n,v] of Object.entries(parts)){const j=JSON.stringify(v);if(PUB[k+n]===j)continue;
-      if(n==='feed'&&PUB[k+n]){changes.push(...diffEvents(k,JSON.parse(PUB[k+n]).events,v.events))}
+      if(n==='feed'&&PUB[k+n]&&Date.now()-(window.LOCAL_EDIT||0)<20000){if(!ALERT_BASE[k])ALERT_BASE[k]=JSON.parse(PUB[k+n]).events;changes.push(1)}
       PUB[k+n]=j;try{await db.doc(`teams/${k}/public/${n}`).set(Object.assign({},v,{at:Date.now()}))}catch(e){console.warn('publish',k,n,e)}}}
-  if(changes.length&&Date.now()-(window.LOCAL_EDIT||0)<20000)offerAlert(changes)}
+  if(changes.length)queueAlert()}
 function diffEvents(k,a,b){const today=ymd(new Date()),A={},B={},out=[];a.forEach(e=>A[e.id]=e);b.forEach(e=>B[e.id]=e);
   const nm=e=>(e.type==='game'?'Game '+(e.ha==='HOME'?'vs ':'@ ')+e.oppShort:'Practice')+' '+fmtD(e.date);
   b.forEach(e=>{const o=A[e.id];if(e.date<today&&(!o||o.date<today))return;
@@ -1278,11 +1318,25 @@ function diffEvents(k,a,b){const today=ymd(new Date()),A={},B={},out=[];a.forEac
   return out}
 function fmtD(s){const d=pd(s);return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+(d.getMonth()+1)+'/'+d.getDate()}
 function t12x(hm){if(!hm)return '';let [h,m]=hm.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap}
-function offerAlert(ch){let bar=document.getElementById('pubBar');if(!bar){bar=document.createElement('div');bar.id='pubBar';document.body.appendChild(bar)}
-  const byK={};ch.forEach(c=>(byK[c.k]=byK[c.k]||[]).push(c.t));
-  bar.innerHTML=`<div><b>Schedule change sent to the team app${Object.keys(byK).length>1?'s':''}.</b>${Object.entries(byK).map(([k,L])=>`<div class="small">${esc(TEAMS[k].short)}: ${L.map(esc).join(' · ')}</div>`).join('')}</div><div class="btnrow" style="margin:6px 0 0"><button class="btn sm" id="pbAl">🔔 Alert parents</button><button class="btn ghost sm" id="pbNo">No alert</button></div>`;
-  bar.querySelector('#pbNo').onclick=()=>bar.remove();
-  bar.querySelector('#pbAl').onclick=async()=>{for(const [k,L] of Object.entries(byK)){await savePost({kind:'change',title:'Schedule change',body:L.join('\n'),teams:[k],notify:true,pinned:false,files:[]})}bar.remove()}}
+const ALERT_BASE={};let alertTimer=null;
+function queueAlert(){clearTimeout(alertTimer);alertTimer=setTimeout(()=>{if(Date.now()-(window.LOCAL_EDIT||0)<6000||document.querySelector('.alertov'))return queueAlert();showAlert()},6500)}
+function showAlert(){const items=[];
+  for(const k of Object.keys(ALERT_BASE)){const cur=JSON.parse(PUB[k+'feed']||'{"events":[]}').events;const L=diffEvents(k,ALERT_BASE[k],cur).map(c=>c.t);delete ALERT_BASE[k];if(L.length)items.push({k,L})}
+  if(!items.length)return;
+  const ov=document.createElement('div');ov.className='alertov';
+  ov.innerHTML=`<div class="alertbox"><div class="ak">Schedule changed</div><h3>Do you want to message the team?</h3>
+    ${items.map(({k,L})=>`<div class="aitem"><div class="at"><img src="${LOGOS[TEAMS[k].logo]||''}" alt=""><b>${esc(TEAMS[k].name)}</b></div>
+      <textarea data-ak="${k}" rows="${Math.min(8,L.length+2)}">${esc('Schedule update:\n'+L.map(x=>'• '+x).join('\n'))}</textarea></div>`).join('')}
+    <label class="ck"><input type="checkbox" id="alChat" checked> Also post it in team chat</label>
+    <div class="small" style="margin:4px 0 12px">Families get a phone alert and see it pinned in News. The schedule in their app is already updated either way.</div>
+    <div class="abtns"><button class="btn" id="alYes">📣 Message the team</button><button class="btn ghost" id="alNo">Don’t message the team</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#alNo').onclick=()=>ov.remove();
+  ov.querySelector('#alYes').onclick=async()=>{const b=ov.querySelector('#alYes');b.disabled=true;b.textContent='Sending…';
+    for(const ta of ov.querySelectorAll('[data-ak]')){const k=ta.dataset.ak,txt=ta.value.trim();if(!txt)continue;
+      try{await savePost({kind:'change',title:'Schedule change',body:txt.replace(/^Schedule update:\n?/,''),teams:[k],notify:true,pinned:false,files:[]});
+        if(ov.querySelector('#alChat').checked)await db.collection(`teams/${k}/chat`).doc().set({uid:me,name:FB.auth.currentUser.displayName||'Coach',text:txt,at:Date.now()})}catch(e){alert('Didn’t send to '+TEAMS[k].short+': '+(e.code||e.message))}}
+    ov.remove()}}
 
 /* ---------- Parents tab ---------- */
 const PZ={k:null,members:[],posts:[],rsvp:{},off:[]};
