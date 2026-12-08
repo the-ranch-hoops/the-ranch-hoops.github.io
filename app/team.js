@@ -34,7 +34,7 @@ async function boot(){applyTheme();
   FB.auth.onAuthStateChanged(u=>{st.unsub.forEach(f=>f());st.unsub=[];st.user=u;st.member=null;
     if(!u)return renderGate();
     const off=FB.db.doc(`teams/${K}/members/${u.uid}`).onSnapshot(s=>{st.member=s.exists?s.data():null;
-      if(!st.member)return renderJoin();
+      if(!st.member){FB.db.doc(`teams/${K}/public/feed`).get().then(()=>{st.member={name:(u.displayName||u.email||'Coach'),players:[],status:'ok',coach:true};if(!st.live)startLive();render()}).catch(()=>renderJoin());return}
       if(st.member.status==='ok'){if(!st.live)startLive();render()}else{stopLive();renderWait()}},e=>renderGate(FB.errText(e)));
     st.unsub.push(off)})}
 function stopLive(){(st.liveOff||[]).forEach(f=>f());st.liveOff=[];st.live=false}
@@ -186,6 +186,7 @@ function ordinal(n){if(n<1)return '';const s=['th','st','nd','rd'],v=n%100;retur
 
 /* ---------------- me ---------------- */
 function vMe(){const m=st.member,u=st.user,ps=FB.pushState();
+  if(m.coach){$('main').innerHTML=`<div class="card"><div class="small mute" style="font-weight:800;letter-spacing:.1em;text-transform:uppercase">Coach view</div><div style="font-size:18px;font-weight:800">${esc(m.name)}</div><div class="mute small">${esc(u.email||'')} · you see exactly what parents see. Post news and approve families in the Coaches’ Hub.</div></div><a class="btn alt" href="../coach/">Open the Coaches’ Hub</a> <button class="btn alt" id="mOut">Sign out</button>`;$('mOut').onclick=()=>FB.auth.signOut();return}
   $('main').innerHTML=`<div class="card"><div class="small mute" style="font-weight:800;letter-spacing:.1em;text-transform:uppercase">Signed in</div><div style="font-size:18px;font-weight:800">${esc(m.name)}</div><div class="mute small">${esc(u.email||'')} · ${esc(m.rel||'')}</div>
     <label for="mP">Your player(s)</label><input id="mP" value="${esc((m.players||[]).join(', '))}"><div class="small mute" style="margin-top:4px">Separate names with a comma.</div>
     <label for="mPh">Mobile (only coaches see it)</label><input id="mPh" type="tel" value="${esc(m.phone||'')}"><button class="btn" id="mSave" style="margin-top:12px">Save</button><span id="mM" class="okm"></span></div>
