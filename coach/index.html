@@ -10,8 +10,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796770223"></script>
-<script src="../app/fb.js?v=1796770223"></script>
+<script src="../app/firebase-config.js?v=1796770945"></script>
+<script src="../app/fb.js?v=1796770945"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -192,7 +192,7 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 .bs .hd .t2{white-space:nowrap;font-size:11px;color:var(--ink2);margin-top:6px;font-weight:700}
 .bs .hd .vs{font-size:13px;font-weight:800;color:#777;margin:0 4px}
 .bs .hd .rt{margin-left:auto;text-align:right}
-.bs .hd .rt .tm{font-size:34px;font-weight:800}
+.bs .hd .rt .tm{font-size:34px;font-weight:800;white-space:nowrap}.bs .hd .rt{flex:none}
 .bs .hd .rt .t3{font-size:11px;font-weight:700;color:var(--ink2)}
 .bs table{width:100%;border-collapse:separate;border-spacing:0 5px;margin-top:8px}
 .bs th{font-size:11px;color:#555;padding:2px 4px}
@@ -293,7 +293,7 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 .scd .h img{height:.34in}
 .scd .h .l1{font-weight:900;font-size:10.5px;letter-spacing:.04em}
 .scd .h .l2{font-weight:800;font-size:8px;letter-spacing:.14em;color:#555;margin-top:2px}
-.scd .kv{display:flex;align-items:center;gap:6px;border-bottom:1px solid #bbb;padding:1px 0;min-height:.19in}
+.scd .kv{display:flex;align-items:center;gap:6px;border-bottom:1px solid #bbb;padding:1px 0;min-height:.175in}
 .scd .kv .k{font-weight:800;font-size:8px;letter-spacing:.12em;color:#555;white-space:nowrap}
 .scd .kv .v{font-weight:900;font-size:10.5px;display:flex;align-items:center;gap:4px}
 .scd .kv .v img{height:16px;max-width:24px;object-fit:contain}
@@ -305,14 +305,14 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 .scd .dnp{text-align:right;font-weight:800;font-size:7.5px;letter-spacing:.1em;margin:4px 0 2px}
 .scd table{width:100%;border-collapse:collapse}
 .scd th{font-size:7.5px;font-weight:800;border:1.5px solid #111;padding:2px;background:#f1efe8;letter-spacing:.06em}
-.scd td{border:1px solid #111;height:.165in;text-align:center;font-weight:900}
+.scd td{border:1px solid #111;height:.15in;text-align:center;font-weight:900}
 .scd td.pn{text-align:left;padding-left:6px;font-size:9.5px;font-style:italic;letter-spacing:.02em}
 .scd td.no{width:.42in;font-size:11px}
 .scd td.q{width:.27in}
 .scd .dx{color:var(--c2);font-size:13px;line-height:1}
 .scd .hf{font-size:10px;color:#555}
 .scd table.sc{margin-top:6px}
-.scd table.sc td{height:.17in}
+.scd table.sc td{height:.155in}
 .scd table.sc td:first-child{text-align:right;padding-right:6px;font-size:7.5px;letter-spacing:.06em;width:1.35in}
 .scd table.sc tr.w1 td:first-child{background:color-mix(in srgb,var(--c1) 30%,#fff)}
 .scd table.sc tr.w2 td:first-child{background:#e6e8ee}
@@ -502,7 +502,7 @@ function oppLogo(g){return g.logo&&LOGOS[g.logo]?`<img src="${LOGOS[g.logo]}">`:
 function rosterCard(k){
   const t=T(k),s=st(k),g=s.game,Q=nQ(k),P=players(k);
   const home=g.ha==='HOME';
-  const meCell=`<img src="${LOGOS[t.logo]}"> ${esc(t.short.toUpperCase())}`, opCell=`${oppLogo(g)} ${esc((g.opp||'').toUpperCase())}`;
+  const meCell=`<img src="${LOGOS[t.logo]}"> ${esc(t.name.toUpperCase())}`, opCell=`${oppLogo(g)} ${esc((g.opp||'').toUpperCase())}`;
   let rows='';for(let r=0;r<10;r++){const x=P[r];
     rows+=`<tr><td class="ln">${r+1}</td><td class="no">${x?esc(x.p.num):''}</td><td class="pn">${x?esc(x.p.n):''}</td>`;
     for(let q=1;q<=Q;q++){const c=x?cellOf(k,x.i,q):'';rows+=`<td class="q">${c==='X'?'<span class="x">✓</span>':c==='O'||c==='I'?'<span class="s">½</span>':''}</td>`}
@@ -537,7 +537,7 @@ function benchSheet(k){
     rows+=`<td class="tot">${fmtM(mins(k,x.i))}</td></tr>`});
   const pairs=subPairs(k);
   return `<div class="sheet bs" style="--c1:${t.c1};--c2:${t.c2};--ink2:${t.ink}">
-   <div class="hd"><img class="me" src="${LOGOS[t.logo]}"><div><div class="t1 d">${esc(t.short.toUpperCase())} <span class="vs">${g.ha==='HOME'?'VS':'@'}</span> ${esc((g.opp||'').toUpperCase())}</div><div class="t2 sp">${esc(t.grade)} · ${esc(g.date)} · ${esc(g.gym)}${g.court?' · Court '+esc(g.court):''}</div></div>
+   <div class="hd"><img class="me" src="${LOGOS[t.logo]}"><div><div class="t1 d" style="font-size:${Math.min(44,Math.floor(44*30/Math.max(30,(t.name+(g.opp||'')).length+3)))}px;white-space:nowrap">${esc(t.name.toUpperCase())} <span class="vs">${g.ha==='HOME'?'VS':'@'}</span> ${esc((g.opp||'').toUpperCase())}</div><div class="t2 sp">${esc(t.grade)} · ${esc(g.date)} · ${esc(g.gym)}${g.court?' · Court '+esc(g.court):''}</div></div>
     ${g.logo?`<img class="op" src="${LOGOS[g.logo]}">`:''}<div class="rt"><div class="tm">${esc(g.time)}</div><div class="t3 sp">${g.ha==='HOME'?'Home':'Away'} · ${esc(g.jersey)} jerseys</div></div></div>
    <table><tr><th>#</th><th style="text-align:left" class="sp">Player</th>${Array.from({length:Q},(_,i)=>`<th class="q sp">Quarter ${i+1}</th>`).join('')}<th class="sp">Min</th></tr>${rows}</table>
    <div class="subs"><div class="box" style="flex:2.2"><h4 class="sp">Q${Q} sub at ${t.fmt.sub} — get ready at the table</h4>${pairs.length?pairs.map(p=>`<div class="ln">${esc(p.in.num)} ${esc(p.in.n)} <span>in for</span> ${p.out?esc(p.out.num)+' '+esc(p.out.n):'—'}</div>`).join(''):'<div class="ln"><span>No subs planned</span></div>'}</div>
@@ -555,12 +555,12 @@ function scoreSheet(k){
   for(let r=P.length;r<9;r++)rows+=`<tr><td class="no"></td><td class="pn"></td><td class="pts">${tally(32,10)}</td><td class="ftc">${boxes(10,'c')}</td><td>${tally(15,5)}</td><td>${tally(10,5)}</td><td>${tally(10,5)}</td><td class="fl"><div class="fouls">${[1,2,3,4,5].map(f=>`<b class="${f===5?'five':''}">${f}</b>`).join('')}</div></td><td class="tp"></td></tr>`;
   const run=(lab)=>`<div class="run"><div class="h"><span>${lab} — RUNNING SCORE</span><span>cross off as points go up</span></div><div class="n">${Array.from({length:70},(_,i)=>`<span class="${(i+1)%10===0?'t':''}">${i+1}</span>`).join('')}</div></div>`;
   return `<div class="sheet sb" style="--c1:${t.c1};--c2:${t.c2};--ink2:${t.ink}">
-   <div class="hd"><img src="${LOGOS[t.logo]}"><div><div class="t1 d">${esc(t.short.toUpperCase())} ${g.ha==='HOME'?'VS':'@'} ${esc((g.opp||'').toUpperCase())}</div><div class="t2 sp">Scorebook · ${esc(g.date)} · ${esc(g.time)} · ${esc(g.gym)}${g.court?' · Ct '+esc(g.court):''}</div></div>${g.logo?`<img src="${LOGOS[g.logo]}">`:''}
+   <div class="hd"><img src="${LOGOS[t.logo]}"><div><div class="t1 d">${esc(t.name.toUpperCase())} ${g.ha==='HOME'?'VS':'@'} ${esc((g.opp||'').toUpperCase())}</div><div class="t2 sp">Scorebook · ${esc(g.date)} · ${esc(g.time)} · ${esc(g.gym)}${g.court?' · Ct '+esc(g.court):''}</div></div>${g.logo?`<img src="${LOGOS[g.logo]}">`:''}
     <div class="rt">Scorekeeper ____________________<br><span style="display:inline-block;margin-top:6px">Circle points as they're scored · slash FTs made, ✕ missed</span></div></div>
    <table class="st"><tr><th>#</th><th>PLAYER</th><th>POINTS (circle the new total)</th><th>FREE THROWS</th><th>REBOUNDS</th><th>ASSISTS</th><th>STEALS</th><th>FOULS</th><th>PTS</th></tr>${rows}</table>
-   <div class="lower"><div>${run(t.short.toUpperCase())}${run((g.opp||'OPPONENT').toUpperCase())}
+   <div class="lower"><div>${run(t.name.toUpperCase())}${run((g.opp||'OPPONENT').toUpperCase())}
      <div class="tf">TEAM FOULS (bonus on 5th, resets each qtr) ${Array.from({length:Q},(_,i)=>`Q${i+1} ${boxes(5)}`).join(' ')} &nbsp; T/O 1ST HALF ${boxes(2,'c')} 2ND ${boxes(2,'c')}</div></div>
-    <div><table class="qs"><tr><th>SCORE BY QTR</th>${Array.from({length:Q},(_,i)=>`<th>Q${i+1}</th>`).join('')}<th>FINAL</th></tr><tr><td>${esc(t.short)}</td>${'<td></td>'.repeat(Q+1)}</tr><tr><td>${esc(g.opp||'Opponent')}</td>${'<td></td>'.repeat(Q+1)}</tr></table>
+    <div><table class="qs"><tr><th>SCORE BY QTR</th>${Array.from({length:Q},(_,i)=>`<th>Q${i+1}</th>`).join('')}<th>FINAL</th></tr><tr><td>${esc(t.name)}</td>${'<td></td>'.repeat(Q+1)}</tr><tr><td>${esc(g.opp||'Opponent')}</td>${'<td></td>'.repeat(Q+1)}</tr></table>
      <div style="margin-top:6px">${onCourt(k)}</div></div></div>
    ${s.sample?'<div style="position:absolute;right:.4in;bottom:.15in;font-size:9px;color:#999;font-weight:800">SAMPLE ROTATION</div>':''}</div>`
 }
@@ -600,7 +600,7 @@ function scoutSheet(k){
     <td class="kn">${p.know.length?p.know.map(x=>`<div class="${/^YOU|YOUR/.test(x)?'hot':''}">${esc(x)}</div>`).join(''):'<span class="mu">No connection found</span>'}${p.now.length?`<div class="mu">Flag now: ${esc(p.now.join('; '))}</div>`:''}</td>
     <td class="pt">${p.pt.length?p.pt.map(esc).join('<br>'):'<span class="mu">no league history</span>'}</td><td class="wr"></td></tr>`).join('');
   return `<div class="sheet sct" style="--c1:${t.c1};--c2:${t.c2};--ink2:${t.ink}">
-   <div class="hd"><img src="${LOGOS[t.logo]}"><div><div class="t1 d">SCOUTING · ${esc((g.opp||o.name).toUpperCase())}</div><div class="t2 sp">Coaches only · ${esc(t.short)} ${g.ha==='HOME'?'vs':'@'} ${esc(g.opp)} · ${esc(g.date)} · ${esc(g.time)} · ${esc(g.gym)}${g.court?' Ct '+esc(g.court):''}</div></div>${g.logo?`<img src="${LOGOS[g.logo]}">`:''}
+   <div class="hd"><img src="${LOGOS[t.logo]}"><div><div class="t1 d">SCOUTING · ${esc((g.opp||o.name).toUpperCase())}</div><div class="t2 sp">Coaches only · ${esc(t.name)} ${g.ha==='HOME'?'vs':'@'} ${esc(g.opp)} · ${esc(g.date)} · ${esc(g.time)} · ${esc(g.gym)}${g.court?' Ct '+esc(g.court):''}</div></div>${g.logo?`<img src="${LOGOS[g.logo]}">`:''}
     <div class="rt"><div class="tag">${esc(gm.tag||'')}</div><div class="sm">${gm.hi||0} ${esc(gm.hl||'')} · ${gm.lo||0} ${esc(gm.ll||'')} · ${gm.u||0} ?</div><div class="sm">${known} of ${o.p.length} with history vs/with our kids</div></div></div>
    <div class="body"><div class="lft"><table><tr><th>#</th><th>PLAYER · GRADE</th><th>HOW WE KNOW THEM</th><th>PAST TEAMS (LEAGUE PROFILE)</th><th>NOTES</th></tr>${rows}</table>
      <div class="chem"><b class="sp">Quick read:</b> ${qr.map(esc).join(' · ')}</div>${o.g.length?`<div class="chem"><b class="sp">Played together before:</b> ${o.g.map(x=>`${esc(x[0])} — ${esc(x[1].join(', '))}`).join(' &nbsp;|&nbsp; ')}</div>`:''}</div>
