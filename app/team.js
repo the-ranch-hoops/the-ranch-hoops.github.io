@@ -22,7 +22,8 @@ function logo(key){return (key&&st.logos[key])||''}
 function applyTheme(){const r=document.documentElement.style;r.setProperty('--c1',TM.c1);r.setProperty('--c2',TM.c2);r.setProperty('--ink',TM.ink);r.setProperty('--dfont',TM.font);r.setProperty('--dskew',TM.skew)}
 
 function header(){const rec=st.season&&st.season.rec;const r=rec&&(rec.w+rec.l+rec.t)?`${rec.w}-${rec.l}${rec.t?'-'+rec.t:''}`:'';
-  return `<header class="top"><img src="logo.png" alt=""><div><div class="nm disp"><span class="skw">${esc(TM.short)}</span></div><div class="sub">${esc(TM.label)}</div></div>${r?`<div class="rec">Record<b>${r}</b></div>`:''}</header><div class="stripe"></div>`}
+  return `<header class="top"><img src="logo.png" alt=""><div class="tt"><div class="nm disp"><span class="skw">${esc(TM.short)}</span></div><div class="sub">${esc(TM.label)}</div></div>${r?`<div class="rec">Record<b>${r}</b></div>`:''}<button class="rf" id="rf" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></header><div class="stripe"></div>`}
+function wireRefresh(){const b=document.getElementById('rf');if(b)b.onclick=()=>{b.classList.add('spin');setTimeout(()=>location.reload(),250)}}
 function tabsBar(){const unread=st.posts.some(p=>(p.at||0)>st.seenPosts);
   return `<nav class="tabs">${TABS.map(([k,n])=>`<button data-tab="${k}" class="${st.view===k?'on':''}" aria-label="${n}">${ICON[k]}<span>${n}${k==='news'&&unread&&st.view!=='news'?'<i class="badge"></i>':''}</span></button>`).join('')}</nav>`}
 
@@ -89,7 +90,7 @@ function renderWait(){const m=st.member;
 /* ---------------- main render ---------------- */
 function render(){if(!st.member||st.member.status!=='ok')return;
   const y=window.scrollY;const keep=document.querySelector('.sheet-bg,.viewer');
-  document.body.innerHTML=header()+(st.member.coach?`<div class="cbar">👀 Parent view — exactly what families see <a href="../coach/">Back to Hub</a></div>`:'')+`<main id="main"></main>`+tabsBar();if(keep)document.body.appendChild(keep);
+  document.body.innerHTML='<div class="hdr">'+header()+(st.member.coach?`<div class="cbar">👀 Parent view — exactly what families see <a href="../coach/">Back to Hub</a></div>`:'')+'</div>'+`<main id="main"></main>`+tabsBar();wireRefresh();if(keep)document.body.appendChild(keep);
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.view=b.dataset.tab;localStorage.setItem('tv.'+K,st.view);render();window.scrollTo(0,0)});
   ({sched:vSched,news:vNews,team:vTeam,stand:vStand,me:vMe})[st.view]();
   if(st.lastView===st.view)window.scrollTo(0,y);st.lastView=st.view}
