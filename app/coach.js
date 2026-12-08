@@ -113,7 +113,7 @@ function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div c
    <div class="panel"><h2>${esc(t.short)} team app <span class="r">what parents install</span></h2>
      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div id="paQR" style="background:#fff;padding:8px;border-radius:8px"></div><div style="flex:1;min-width:200px">
      <div class="small" style="word-break:break-all"><a href="${url}" target="_blank" rel="noopener">${esc(url)}</a></div>
-     <div class="btnrow"><button class="btn sm" id="paShare">Share link</button><button class="btn ghost sm" id="paCopy">Copy invite text</button></div>
+     <div class="btnrow"><a class="btn sm" href="${url}" target="_blank" rel="noopener">👀 View as parent</a><button class="btn sm" id="paShare">Share link</button><button class="btn ghost sm" id="paCopy">Copy invite text</button></div>
      <div class="small" id="paMsg">Parents open the link, sign in, and ask to join. You approve them here.</div></div></div>
      <h3 class="pbg" style="margin-top:16px">Join requests ${pend.length?`(${pend.length})`:''}</h3>
      ${pend.length?pend.map(m=>`<div class="mrow"><div><b>${esc(m.name)}</b> <span class="small">${esc(m.rel||'')} of ${esc((m.players||[]).join(', '))}</span><div class="small">${esc(m.email||'')}${m.phone?' · '+esc(m.phone):''}</div>${(m.players||[]).some(p=>!roster.some(r=>r.toLowerCase()===p.toLowerCase()))?'<div class="small" style="color:var(--bad)">Player name doesn’t match the roster — double-check.</div>':''}</div><div class="btnrow" style="margin:0"><button class="btn sm" data-ok="${esc(m.id)}">Approve</button><button class="btn ghost sm" data-no="${esc(m.id)}">Decline</button></div></div>`).join(''):'<p class="small">No one waiting.</p>'}

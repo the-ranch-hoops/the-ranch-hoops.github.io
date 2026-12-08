@@ -122,3 +122,6 @@ table.st tr.us{background:color-mix(in srgb,var(--c1) 22%,transparent);font-weig
 .guide summary{cursor:pointer;list-style:none}.guide summary::-webkit-details-marker{display:none}.guide summary b{display:block;font-size:17px;margin-top:2px}
 .guide summary:after{content:"Show";float:right;font-size:12px;font-weight:800;color:var(--mute);margin-top:-22px}.guide[open] summary:after{content:"Hide"}
 .gi{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.gi:first-of-type{margin-top:10px}.gi span{font-size:18px;line-height:1.2}.gi>div>b:first-child{display:block}
+
+.cbar{background:var(--c1);color:#111;font-size:13px;font-weight:700;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}.cbar a{font-weight:800;color:#111}
+.ck2{display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:15px;color:var(--txt);font-weight:600;margin:8px 0}.ck2 input{width:22px;height:22px;min-height:0}

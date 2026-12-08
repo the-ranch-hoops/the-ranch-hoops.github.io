@@ -34,7 +34,7 @@ async function boot(){applyTheme();
   FB.auth.onAuthStateChanged(u=>{st.unsub.forEach(f=>f());st.unsub=[];st.user=u;st.member=null;
     if(!u)return renderGate();
     const off=FB.db.doc(`teams/${K}/members/${u.uid}`).onSnapshot(s=>{st.member=s.exists?s.data():null;
-      if(!st.member){FB.db.doc(`teams/${K}/public/feed`).get().then(()=>{st.member={name:(u.displayName||u.email||'Coach'),players:[],status:'ok',coach:true};if(!st.live)startLive();render()}).catch(()=>renderJoin());return}
+      if(!st.member){FB.db.doc(`teams/${K}/public/feed`).get().then(()=>{st.member={name:(u.displayName||u.email||'Coach'),players:[],status:'ok',coach:true,virtual:true};if(!st.live)startLive();render()}).catch(()=>renderJoin());return}
       if(st.member.status==='ok'){if(!st.live)startLive();render()}else{stopLive();renderWait()}},e=>renderGate(FB.errText(e)));
     st.unsub.push(off)})}
 function stopLive(){(st.liveOff||[]).forEach(f=>f());st.liveOff=[];st.live=false}
@@ -89,7 +89,7 @@ function renderWait(){const m=st.member;
 /* ---------------- main render ---------------- */
 function render(){if(!st.member||st.member.status!=='ok')return;
   const y=window.scrollY;const keep=document.querySelector('.sheet-bg,.viewer');
-  document.body.innerHTML=header()+`<main id="main"></main>`+tabsBar();if(keep)document.body.appendChild(keep);
+  document.body.innerHTML=header()+(st.member.coach?`<div class="cbar">👀 Parent view — exactly what families see <a href="../coach/">Back to Hub</a></div>`:'')+`<main id="main"></main>`+tabsBar();if(keep)document.body.appendChild(keep);
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.view=b.dataset.tab;localStorage.setItem('tv.'+K,st.view);render();window.scrollTo(0,0)});
   ({sched:vSched,news:vNews,team:vTeam,stand:vStand,me:vMe})[st.view]();
   if(st.lastView===st.view)window.scrollTo(0,y);st.lastView=st.view}
@@ -234,14 +234,23 @@ function ordinal(n){if(n<1)return '';const s=['th','st','nd','rd'],v=n%100;retur
 
 /* ---------------- me ---------------- */
 function vMe(){const m=st.member,u=st.user,ps=FB.pushState();
-  if(m.coach){$('main').innerHTML=`<div class="card"><div class="small mute" style="font-weight:800;letter-spacing:.1em;text-transform:uppercase">Coach view</div><div style="font-size:18px;font-weight:800">${esc(m.name)}</div><div class="mute small">${esc(u.email||'')} · you see exactly what parents see. Post news and approve families in the Coaches’ Hub.</div></div><a class="btn alt" href="../coach/">Open the Coaches’ Hub</a> <button class="btn alt" id="mOut">Sign out</button>`;$('mOut').onclick=()=>FB.auth.signOut();return}
+  if(m.coach&&m.virtual){const R=(st.roster&&st.roster.players)||[];
+    $('main').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="small mute" style="font-weight:800;letter-spacing:.1em;text-transform:uppercase">Coach · parent view</div><div style="font-size:18px;font-weight:800">${esc(m.name)}</div><div class="mute small">${esc(u.email||'')}</div></div><button class="btn alt" id="mOut2" style="color:var(--bad);border-color:var(--bad)">Sign out</button></div></div>
+     <div class="h">Got a player on this team?</div><div class="card"><p style="margin:0 0 8px">Pick your kid(s) and you’ll RSVP and get alerts like every other family.</p>
+     ${R.length?R.map((p,i)=>`<label class="ck2"><input type="checkbox" value="${esc(p.n)}"> #${esc(p.num||'')} ${esc(p.n)}</label>`).join(''):'<p class="mute small">Roster isn’t published yet.</p>'}
+     <button class="btn" id="mMine" style="margin-top:10px">I’m their parent</button><div id="mM" class="err"></div></div>
+     <a class="btn alt" href="../coach/" style="margin-top:8px">Back to the Coaches’ Hub</a>`;
+    $('mOut2').onclick=()=>FB.auth.signOut();
+    $('mMine').onclick=async()=>{const pl=[...document.querySelectorAll('.ck2 input:checked')].map(x=>x.value);if(!pl.length){$('mM').textContent='Pick at least one player.';return}
+      const ref=FB.db.doc(`teams/${K}/members/${u.uid}`);try{await ref.set({uid:u.uid,name:m.name,rel:'Parent',players:pl,phone:'',email:u.email||'',status:'pending',coach:true,at:Date.now()});await ref.update({status:'ok',okBy:u.uid,okAt:Date.now()});toast('You’re set up as a parent too')}catch(x){$('mM').textContent=FB.errText(x)}};
+    return}
   $('main').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="small mute" style="font-weight:800;letter-spacing:.1em;text-transform:uppercase">Signed in</div><div style="font-size:18px;font-weight:800">${esc(m.name)}</div><div class="mute small">${esc(u.email||'')} · ${esc(m.rel||'')}</div></div><button class="btn alt" id="mOut2" style="color:var(--bad);border-color:var(--bad)">Sign out</button></div>
     <label for="mP">Your player(s)</label><input id="mP" value="${esc((m.players||[]).join(', '))}"><div class="small mute" style="margin-top:4px">Separate names with a comma.</div>
     <label for="mPh">Mobile (only coaches see it)</label><input id="mPh" type="tel" value="${esc(m.phone||'')}"><button class="btn" id="mSave" style="margin-top:12px">Save</button><span id="mM" class="okm"></span></div>
    <div class="h">Alerts</div><div class="card">${ps==='unsupported'?(isIOS()&&!isStandalone()?'To get alerts on iPhone, first add this app to your Home Screen (Share → Add to Home Screen), then open it from there and come back here.':'This browser can’t show alerts. Try Chrome or Safari, added to your home screen.'):ps==='granted'&&localStorage.getItem('push.'+K)?'<b>✔ Alerts are on</b> for game days, schedule changes and team news.<div class="small mute" style="margin-top:4px">To turn them off, use your phone’s notification settings.</div>':ps==='denied'?'Alerts are blocked for this app. Turn them on in your phone’s settings for this site, then come back.':`Get a heads-up for game days, schedule changes and team news.<div style="margin-top:10px"><button class="btn c1" id="mPush">🔔 Turn on alerts</button></div>`}<div id="pM" class="err"></div></div>
    ${installTip()}
    ${(TM.others||[]).length?`<div class="h">Other MVYB teams</div><div class="row">${TM.others.map(o=>`<a class="btn alt" href="../${o.path}/">${esc(o.short)} · ${esc(o.label)}</a>`).join('')}</div>`:''}
-   <div style="margin-top:22px"><button class="btn alt" id="mOut">Sign out</button></div>`;
+   <div style="margin-top:22px" class="row">${m.coach?'<a class="btn alt" href="../coach/">Coaches’ Hub</a>':''}<button class="btn alt" id="mOut">Sign out</button></div>`;
   $('mSave').onclick=async()=>{const pl=$('mP').value.split(',').map(s=>s.trim()).filter(Boolean);if(!pl.length)return;try{await FB.db.doc(`teams/${K}/members/${u.uid}`).update({players:pl,phone:$('mPh').value.trim()});$('mM').textContent=' Saved'}catch(x){$('mM').className='err';$('mM').textContent=' '+FB.errText(x)}};
   $('mOut').onclick=()=>FB.auth.signOut();$('mOut2').onclick=()=>FB.auth.signOut();
   if($('mPush'))$('mPush').onclick=async()=>{try{await FB.enablePush(K,st.sw);localStorage.setItem('push.'+K,'1');toast('Alerts are on');render()}catch(x){$('pM').textContent=x.code==='denied'?'Alerts were blocked. You can allow them in your phone’s settings.':x.code==='unsupported'?'This browser can’t do alerts.':'Couldn’t turn on alerts ('+(x.code||x.message||'error')+'). The coaches may still be finishing setup.'}}}

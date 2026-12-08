@@ -10,8 +10,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796767440"></script>
-<script src="../app/fb.js?v=1796767440"></script>
+<script src="../app/firebase-config.js?v=1796767944"></script>
+<script src="../app/fb.js?v=1796767944"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -116,7 +116,7 @@ table.rot input.nmi:focus{border-color:var(--line)}
 .pbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#c0392b;color:#fff;font-size:11px;line-height:18px;text-align:center}
 #pubBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:80;background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:min(560px,92vw)}
 label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--ink)!important;cursor:pointer}label.ck input{width:auto!important;min-height:0!important;margin:0}
-.hubout{margin-left:10px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;align-self:center}.hubout:hover{background:rgba(255,255,255,.1)}
+.hubout{margin-left:10px;text-decoration:none;display:inline-flex;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;align-self:center}.hubout:hover{background:rgba(255,255,255,.1)}
 .chip .x{border:0;background:none;color:inherit;font-weight:800;margin-left:4px;padding:0}
 .dgov{position:fixed;inset:0;background:rgba(10,12,16,.62);z-index:50;overflow:auto;padding:16px;display:flex;align-items:flex-start;justify-content:center}
 .dgbox{background:var(--card);color:var(--ink);border-radius:16px;max-width:760px;width:100%;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);margin:auto 0}
@@ -320,7 +320,7 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 <div class="top">
   <img class="lg" src="" id="mvybLogo" alt="">
   <div><h1 class="d">COACHES' HUB</h1><div class="who" id="who">Buffaloes · Nuggets · Lakers — MVYB Winter 2026-27</div></div>
-  <div class="nav" id="nav"><button data-v="game">Game day</button><button data-v="practice">Practice</button><button data-v="notes">Work-on notes</button><button data-v="playbook">Playbook</button><button data-v="parents">Parents</button><button data-v="season">Season</button><button data-v="drills">Drill library</button></div><button id="hubOut" class="hubout" hidden>Sign out</button>
+  <div class="nav" id="nav"><button data-v="game">Game day</button><button data-v="practice">Practice</button><button data-v="notes">Work-on notes</button><button data-v="playbook">Playbook</button><button data-v="parents">Parents</button><button data-v="season">Season</button><button data-v="drills">Drill library</button></div><a id="hubParent" class="hubout" hidden target="_blank" rel="noopener">Parent view</a><button id="hubOut" class="hubout" hidden>Sign out</button>
 </div>
 <div class="teams" id="teamTabs"></div>
 <div class="wrap">
@@ -1278,7 +1278,7 @@ function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div c
    <div class="panel"><h2>${esc(t.short)} team app <span class="r">what parents install</span></h2>
      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div id="paQR" style="background:#fff;padding:8px;border-radius:8px"></div><div style="flex:1;min-width:200px">
      <div class="small" style="word-break:break-all"><a href="${url}" target="_blank" rel="noopener">${esc(url)}</a></div>
-     <div class="btnrow"><button class="btn sm" id="paShare">Share link</button><button class="btn ghost sm" id="paCopy">Copy invite text</button></div>
+     <div class="btnrow"><a class="btn sm" href="${url}" target="_blank" rel="noopener">👀 View as parent</a><button class="btn sm" id="paShare">Share link</button><button class="btn ghost sm" id="paCopy">Copy invite text</button></div>
      <div class="small" id="paMsg">Parents open the link, sign in, and ask to join. You approve them here.</div></div></div>
      <h3 class="pbg" style="margin-top:16px">Join requests ${pend.length?`(${pend.length})`:''}</h3>
      ${pend.length?pend.map(m=>`<div class="mrow"><div><b>${esc(m.name)}</b> <span class="small">${esc(m.rel||'')} of ${esc((m.players||[]).join(', '))}</span><div class="small">${esc(m.email||'')}${m.phone?' · '+esc(m.phone):''}</div>${(m.players||[]).some(p=>!roster.some(r=>r.toLowerCase()===p.toLowerCase()))?'<div class="small" style="color:var(--bad)">Player name doesn’t match the roster — double-check.</div>':''}</div><div class="btnrow" style="margin:0"><button class="btn sm" data-ok="${esc(m.id)}">Approve</button><button class="btn ghost sm" data-no="${esc(m.id)}">Decline</button></div></div>`).join(''):'<p class="small">No one waiting.</p>'}
@@ -1398,7 +1398,7 @@ async function boot(){
   if(!FB.ready){syncMsg('Setup isn’t finished — the Firebase settings are missing.');return}
   dl=DLSHIM;dict=DICTSHIM;
   user=await coachGate();me=user.uid;db=COACHDB;
-  syncMsg('');loadScout();watchPending();{const b=document.getElementById('hubOut');b.hidden=false;b.title='Signed in as '+(user.email||'');b.onclick=async()=>{await FB.auth.signOut();location.reload()}}
+  syncMsg('');loadScout();watchPending();{const pv=document.getElementById('hubParent');pv.hidden=false;const setPv=()=>{pv.href='../'+TPATH[cur]+'/';pv.textContent='👀 '+TEAMS[cur].short+' parent view'};setPv();setInterval(setPv,1000);const b=document.getElementById('hubOut');b.hidden=false;b.title='Signed in as '+(user.email||'');b.onclick=async()=>{await FB.auth.signOut();location.reload()}}
   ORDER.forEach(k=>db.doc('kit/'+k).onSnapshot(s=>{if(!s.exists){if(S.t[k]&&!S.t[k].sample)save(k);return}if(s.metadata&&s.metadata.hasPendingWrites)return;if(Date.now()-(lastLocal[k]||0)<2500)return;S.t[k]=JSON.parse(JSON.stringify(s.data()));ls('kit.'+k,S.t[k]);if(k===cur&&view==='game'){renderGame();renderRot();preview()}},e=>syncMsg('Shared copy unavailable ('+e.code+').')));
   db.collection('notes').onSnapshot(q=>{S.notes=q.docs.map(d=>Object.assign({id:d.id},JSON.parse(JSON.stringify(d.data()))));ls('notes',S.notes);if(view==='notes')renderNotes();if(view==='practice')renderPlan()},()=>{});
   db.collection('practices').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=Object.assign({id:d.id},JSON.parse(JSON.stringify(d.data()))));S.prs=o;ls('prs',o);if(view==='practice')renderPractice()},()=>{});
