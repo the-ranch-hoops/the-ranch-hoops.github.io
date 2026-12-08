@@ -36,7 +36,7 @@ service cloud.firestore {
       }
       match /directory/{uid} {
         allow read: if isCoach() || isMember(t);
-        allow create, update: if (isCoach() || isMember(t)) && request.auth.uid == uid;
+        allow create, update: if isCoach() || (isMember(t) && request.auth.uid == uid);
         allow delete: if isCoach() || (signedIn() && request.auth.uid == uid);
       }
       // Team group chat: everyone on the team reads; you can only post as yourself.

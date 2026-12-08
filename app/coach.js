@@ -103,7 +103,15 @@ function subParents(k){if(PZ.k===k)return;PZ.off.forEach(f=>f());PZ.off=[];PZ.k=
   PZ.off.push(db.collection(`teams/${k}/rsvp`).onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());PZ.rsvp=o;rr()}));
   PZ.off.push(db.doc(`teams/${k}`).onSnapshot(s=>{TINFO[k]=s.exists?s.data():{};rr()}))}
 let PENDING={};
-function watchPending(){ORDER.forEach(k=>db.doc(`teams/${k}`).onSnapshot(s=>{TINFO[k]=s.exists?s.data():{};schedulePublish()},()=>{}));ORDER.forEach(k=>db.collection(`teams/${k}/members`).where('status','==','pending').onSnapshot(q=>{PENDING[k]=q.size;badgeParents()},()=>{}))}
+// Keep each team's chat directory in step with approved families (and list the coaches), so everyone can message everyone.
+const DIRSEEN={};
+async function syncDirectory(k,members){const me=FB.auth.currentUser;if(!me)return;
+  const want={};(members||[]).filter(m=>m.status==='ok').forEach(m=>{want[m.id]={name:m.name||'',players:m.players||[],rel:m.rel||'Parent',coach:!!m.coach,at:m.okAt||m.at||Date.now()}});
+  if(!want[me.uid]){want[me.uid]={name:me.displayName||(st(k).coach||'').split('/')[0].trim()||me.email,players:[],rel:'',coach:true,at:Date.now()}}else want[me.uid].coach=true;
+  let cur={};try{const q=await db.collection(`teams/${k}/directory`).get();q.docs.forEach(d=>cur[d.id]=d.data())}catch(e){return}
+  for(const [u,v] of Object.entries(want)){const c=cur[u];if(!c||c.name!==v.name||JSON.stringify(c.players||[])!==JSON.stringify(v.players)||!!c.coach!==v.coach){try{await db.doc(`teams/${k}/directory/${u}`).set(Object.assign({},c||{},v))}catch(e){}}}
+  for(const u of Object.keys(cur)){if(!want[u]&&!cur[u].coach&&members.some(m=>m.id===u&&m.status!=='ok')){try{await db.doc(`teams/${k}/directory/${u}`).delete()}catch(e){}}}}
+function watchPending(){ORDER.forEach(k=>db.collection(`teams/${k}/members`).onSnapshot(q=>{const L=q.docs.map(d=>Object.assign({id:d.id},d.data()));const key=JSON.stringify(L.map(m=>[m.id,m.status,m.name,m.players]));if(DIRSEEN[k]!==key){DIRSEEN[k]=key;syncDirectory(k,L)}},()=>{}));ORDER.forEach(k=>db.doc(`teams/${k}`).onSnapshot(s=>{TINFO[k]=s.exists?s.data():{};schedulePublish()},()=>{}));ORDER.forEach(k=>db.collection(`teams/${k}/members`).where('status','==','pending').onSnapshot(q=>{PENDING[k]=q.size;badgeParents()},()=>{}))}
 function badgeParents(){const b=document.querySelector('#nav [data-v="parents"]');if(!b)return;const n=Object.values(PENDING).reduce((a,x)=>a+x,0);b.innerHTML='Parents'+(n?` <span class="pbadge">${n}</span>`:'')}
 let PDRAFT={kind:'team',title:'',body:'',teams:null,pinned:false,notify:true,files:[]};
 function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div class="panel">Sign in first.</div>';return}subParents(k);
