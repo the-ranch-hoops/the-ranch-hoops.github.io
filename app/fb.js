@@ -42,14 +42,18 @@
   FB.ready=true;
 
   // ---- sign-in helpers ----
-  FB.signInGoogle=async()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return FB.auth.signInWithPopup(p)};
+  let gBusy=false;
+  FB.signInGoogle=async()=>{if(gBusy)return;gBusy=true;const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+    try{return await FB.auth.signInWithPopup(p)}
+    catch(e){if(e&&(e.code==='auth/cancelled-popup-request'||e.code==='auth/popup-closed-by-user'))return;throw e}
+    finally{gBusy=false}};
   FB.signInEmail=(e,p)=>FB.auth.signInWithEmailAndPassword(e.trim(),p);
   FB.signUpEmail=async(e,p,name)=>{const c=await FB.auth.createUserWithEmailAndPassword(e.trim(),p);if(name)await c.user.updateProfile({displayName:name});try{await c.user.sendEmailVerification()}catch(x){}return c};
   FB.reset=e=>FB.auth.sendPasswordResetEmail(e.trim());
   FB.errText=e=>{const c=(e&&e.code)||'';return({
     'auth/invalid-credential':'That email and password don’t match.','auth/wrong-password':'That email and password don’t match.','auth/user-not-found':'No account with that email yet — tap “Create account”.',
     'auth/email-already-in-use':'That email already has an account — sign in instead.','auth/weak-password':'Use at least 6 characters for the password.','auth/invalid-email':'That email doesn’t look right.',
-    'auth/popup-closed-by-user':'Sign-in window closed.','auth/popup-blocked':'Your browser blocked the sign-in window — use email and password instead.','auth/unauthorized-domain':'Google sign-in isn’t set up for this web address yet — use email and password.',
+    'auth/popup-closed-by-user':'Sign-in window closed.','auth/cancelled-popup-request':'Google sign-in was already open — try once more.','auth/popup-blocked':'Your browser blocked the sign-in window — use email and password instead.','auth/unauthorized-domain':'Google sign-in isn’t set up for this web address yet — use email and password.',
     'auth/network-request-failed':'No connection — try again.','auth/operation-not-allowed':'Email sign-up isn’t turned on yet — the coaches are fixing it. Try Continue with Google for now.','auth/admin-restricted-operation':'Email sign-up isn’t turned on yet — the coaches are fixing it. Try Continue with Google for now.','permission-denied':'This account doesn’t have access.','auth/too-many-requests':'Too many tries — wait a minute and try again.'
   })[c]||((e&&e.message)||'Something went wrong.').replace(/^Firebase: /,'')};
 

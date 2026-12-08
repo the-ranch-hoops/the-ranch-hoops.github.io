@@ -58,7 +58,7 @@ function renderGate(msg){let mode='in';
     <div id="gM" class="err">${esc(msg||'')}</div>${installTip()}</div>`;
     $('gSw').onclick=()=>{mode=mode==='up'?'in':'up';msg='';draw()};
     if($('gR'))$('gR').onclick=async()=>{const e=$('gE').value;if(!e){$('gM').textContent='Type your email first, then tap Forgot password.';return}try{await FB.reset(e);$('gM').className='okm';$('gM').textContent='Check your email for a reset link.'}catch(x){$('gM').textContent=FB.errText(x)}};
-    $('gG').onclick=async()=>{try{await FB.signInGoogle()}catch(x){$('gM').textContent=FB.errText(x)}};
+    $('gG').onclick=async()=>{const b=$('gG');b.disabled=true;$('gM').textContent='';try{await FB.signInGoogle()}catch(x){$('gM').textContent=FB.errText(x)+(isIOS()?' If it keeps happening on iPhone, use email and password instead.':'')}finally{b.disabled=false}};
     $('gGo').onclick=async()=>{const e=$('gE').value,p=$('gP').value;$('gM').className='err';$('gM').textContent='';
       try{if(mode==='up'){const n=$('gN').value.trim();if(!n){$('gM').textContent='Add your name so the coach knows who you are.';return}await FB.signUpEmail(e,p,n)}else await FB.signInEmail(e,p)}catch(x){$('gM').textContent=FB.errText(x)}}};
   draw()}
