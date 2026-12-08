@@ -64,8 +64,13 @@ function hbarInit(){if(document.getElementById('hbar'))return;
 function hbarSync(){const b=document.getElementById('hbar');if(!b)return;const inMore=['notes','playbook','season','drills'].includes(view);b.querySelectorAll('[data-hv]').forEach(x=>x.classList.toggle('on',x.dataset.hv===view||(x.dataset.hv==='more'&&inMore)))}
 function hbarMore(){const ov=document.createElement('div');ov.className='hmore';const pv=document.getElementById('hubParent');
   ov.innerHTML=`<div class="hms"><div class="grab"></div>${[['playbook','📋 Playbook'],['notes','📝 Work-on notes'],['season','🏆 Season & standings'],['drills','🏀 Drill library']].map(([k,l])=>`<button data-mv="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}
-    <hr><a href="${pv?pv.href:'#'}" target="_blank" rel="noopener">👀 ${esc(T().short)} parent view</a><button data-act="rf">↻ Refresh</button><button data-act="out" style="color:#b3261e">Sign out</button><button data-act="x" class="cl">Close</button></div>`;
+    <button data-act="push">🔔 ${typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('hubpush')?'Alerts are on for this phone':'Turn on alerts on this phone'}</button><hr><a href="${pv?pv.href:'#'}" target="_blank" rel="noopener">👀 ${esc(T().short)} parent view</a><button data-act="rf">↻ Refresh</button><button data-act="out" style="color:#b3261e">Sign out</button><button data-act="x" class="cl">Close</button></div>`;
   document.body.appendChild(ov);const close=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)close()};
   ov.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{view=b.dataset.mv;ls('view',view);close();renderAll();window.scrollTo(0,0)});
-  ov.querySelector('[data-act="rf"]').onclick=()=>location.reload();ov.querySelector('[data-act="x"]').onclick=close;
+  ov.querySelector('[data-act="rf"]').onclick=()=>location.reload();
+  ov.querySelector('[data-act="push"]').onclick=async e=>{const b=e.currentTarget;
+    if(!FB.msg){b.textContent=(/iPhone|iPad/.test(navigator.userAgent)&&!(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches))?'Add the Hub to your Home Screen first, then open it from there':'This browser can’t do alerts';return}
+    b.textContent='Asking…';try{const reg=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register('sw.js');
+      for(const k of ORDER)await FB.enablePush(k,reg);localStorage.setItem('hubpush','1');b.textContent='✔ Alerts are on for this phone'}
+    catch(x){b.textContent=x&&x.code==='denied'?'Alerts were blocked — allow them in Settings → Notifications':'Couldn’t turn on alerts ('+(x.code||x.message||'error')+')'}};ov.querySelector('[data-act="x"]').onclick=close;
   ov.querySelector('[data-act="out"]').onclick=async()=>{await FB.auth.signOut();location.reload()}}
