@@ -1,0 +1,43 @@
+rules_version = '2';
+// MVYB Hoops — who can see and change what.
+// Coaches: add or remove coach emails in the list below (lowercase), then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isCoach() {
+      return signedIn() && request.auth.token.email != null
+        && request.auth.token.email.lower() in ['coach-email-goes-here@example.com'] /*coaches*/;
+    }
+    function memberDoc(t) { return /databases/$(database)/documents/teams/$(t)/members/$(request.auth.uid); }
+    function isMember(t) { return signedIn() && exists(memberDoc(t)) && get(memberDoc(t)).data.status == 'ok'; }
+
+    // Coach-only Hub data: rotations, scouting, practice plans, notes, stats, playbook.
+    match /{coll}/{id} {
+      allow read, write: if isCoach()
+        && coll in ['kit','notes','practices','config','sched','box','standings','plays','playimg'];
+    }
+
+    match /teams/{t} {
+      allow read: if isCoach() || isMember(t);
+      allow write: if isCoach();
+
+      match /members/{uid} {
+        allow read: if isCoach() || (signedIn() && request.auth.uid == uid);
+        allow create: if signedIn() && request.auth.uid == uid && request.resource.data.status == 'pending';
+        allow update: if isCoach() || (signedIn() && request.auth.uid == uid && request.resource.data.status == resource.data.status);
+        allow delete: if isCoach() || (signedIn() && request.auth.uid == uid);
+      }
+      match /public/{doc}  { allow read: if isCoach() || isMember(t); allow write: if isCoach(); }
+      match /posts/{id}    { allow read: if isCoach() || isMember(t); allow write: if isCoach(); }
+      match /files/{id}    { allow read: if isCoach() || isMember(t); allow write: if isCoach(); }
+      match /rsvp/{uid}    {
+        allow read: if isCoach() || isMember(t);
+        allow write: if isCoach() || (isMember(t) && request.auth.uid == uid);
+      }
+      match /tokens/{uid}  {
+        allow read: if isCoach();
+        allow write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+  }
+}

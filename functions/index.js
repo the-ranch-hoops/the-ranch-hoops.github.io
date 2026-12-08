@@ -1,0 +1,70 @@
+/* MVYB Hoops push alerts.
+   - A coach posts to a team with "Send a phone alert" checked -> every approved family on that team gets it.
+   - Every morning at 8:00 Pacific: a reminder for each team that has a game or practice that day. */
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const admin = require('firebase-admin');
+admin.initializeApp();
+const db = admin.firestore();
+
+const SITE = 'https://nikosirios.github.io/mvyb-hoops/';
+const PATH = { buf: 'buffs', nug: 'nuggets', lal: 'lakers' };
+const SHORT = { buf: 'Buffaloes', nug: 'Nuggets', lal: 'Lakers' };
+const REGION = 'us-west2';
+
+async function sendTeam(t, title, body, tag) {
+  const [tokSnap, memSnap] = await Promise.all([
+    db.collection(`teams/${t}/tokens`).get(),
+    db.collection(`teams/${t}/members`).where('status', '==', 'ok').get()
+  ]);
+  const ok = new Set(memSnap.docs.map(d => d.id));
+  const owner = {}, tokens = [];
+  tokSnap.docs.forEach(d => { if (!ok.has(d.id)) return; (d.data().tokens || []).forEach(x => { tokens.push(x); owner[x] = d.id; }); });
+  if (!tokens.length) return 0;
+  const link = SITE + PATH[t] + '/';
+  let sent = 0;
+  for (let i = 0; i < tokens.length; i += 500) {
+    const batch = tokens.slice(i, i + 500);
+    const res = await admin.messaging().sendEachForMulticast({
+      tokens: batch,
+      webpush: {
+        notification: { title, body, icon: link + 'icon-192.png', badge: link + 'icon-192.png', tag: tag || undefined },
+        fcmOptions: { link }
+      }
+    });
+    sent += res.successCount;
+    const dead = [];
+    res.responses.forEach((r, j) => {
+      const c = r.error && r.error.code;
+      if (c === 'messaging/registration-token-not-registered' || c === 'messaging/invalid-registration-token') dead.push(batch[j]);
+    });
+    await Promise.all(dead.map(tk => db.doc(`teams/${t}/tokens/${owner[tk]}`).update({ tokens: admin.firestore.FieldValue.arrayRemove(tk) }).catch(() => {})));
+  }
+  return sent;
+}
+
+exports.onPost = onDocumentCreated({ document: 'teams/{t}/posts/{id}', region: REGION }, async (ev) => {
+  const p = ev.data && ev.data.data();
+  if (!p || p.notify === false) return;
+  const t = ev.params.t;
+  const body = (p.body || '').replace(/\s+/g, ' ').slice(0, 160) || 'Tap to read.';
+  await sendTeam(t, `${SHORT[t]}: ${p.title || 'Team news'}`, body, 'post-' + ev.params.id);
+});
+
+function t12(hm) { if (!hm) return ''; let [h, m] = hm.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; }
+
+exports.gameDay = onSchedule({ schedule: '0 8 * * *', timeZone: 'America/Los_Angeles', region: REGION }, async () => {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  for (const t of Object.keys(PATH)) {
+    const f = await db.doc(`teams/${t}/public/feed`).get();
+    const evs = ((f.exists && f.data().events) || []).filter(e => e.date === today && !e.cancelled);
+    for (const e of evs) {
+      if (e.type === 'game') {
+        await sendTeam(t, `Game day! ${e.ha === 'HOME' ? 'vs' : '@'} ${e.oppShort || e.opp}`,
+          `${t12(e.start)} at ${e.gym}${e.court ? ', Court ' + e.court : ''}. Wear ${e.jersey}.`, 'day-' + e.id);
+      } else {
+        await sendTeam(t, `${SHORT[t]} practice today`, `${t12(e.start)}${e.end ? '–' + t12(e.end) : ''} at ${e.loc}.`, 'day-' + e.id);
+      }
+    }
+  }
+});

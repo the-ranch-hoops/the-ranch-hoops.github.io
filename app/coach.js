@@ -1,0 +1,189 @@
+/* ===== MVYB Hoops — coach-app additions (runs inside the Coaches' Hub) ===== */
+const SITE_BASE=new URL('../',location.href).href;
+const TPATH={buf:'buffs',nug:'nuggets',lal:'lakers'};
+let SCOUT_LOADED=false;
+
+/* ---------- files: open printouts in a new tab, share or save pictures ---------- */
+const DLSHIM={save:async({filename,data})=>{
+  const blob=data instanceof Blob?data:new Blob([data]);
+  if(/html/.test(blob.type)){const u=URL.createObjectURL(blob);const w=window.open(u,'_blank');if(!w){const a=document.createElement('a');a.href=u;a.download=filename;a.click()}return}
+  const file=new File([blob],filename,{type:blob.type||'application/octet-stream'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:filename});return}catch(e){if(e&&e.name==='AbortError')throw {code:'declined'}}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}};
+
+/* ---------- dictation with the browser's own speech recognition ---------- */
+const DICTSHIM=(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  const L={p:[],f:[],s:[]};let rec=null;const on=(k,f)=>{L[k].push(f);return()=>{L[k]=L[k].filter(x=>x!==f)}};
+  const emit=(k,v)=>L[k].slice().forEach(f=>{try{f(v)}catch(e){}});
+  return{onPartial:f=>on('p',f),onFinal:f=>on('f',f),onState:f=>on('s',f),
+    start:()=>new Promise((res,rej)=>{try{rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=true;
+      rec.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)emit('f',{text:r[0].transcript.trim()});else part+=r[0].transcript}if(part)emit('p',{text:part})};
+      rec.onerror=e=>{if(e.error==='not-allowed'){emit('s',{state:'idle',reason:'not_granted'})}};
+      rec.onend=()=>{emit('s',{state:'idle',reason:'stopped'});rec=null};
+      rec.onstart=()=>{emit('s',{state:'listening'});res()};rec.start()}catch(e){rej({code:'unavailable'})}}),
+    stop:async()=>{if(rec)rec.stop()}}})();
+
+/* ---------- coach sign-in gate ---------- */
+function coachGate(){return new Promise(resolve=>{
+  const ov=document.createElement('div');ov.id='cgate';ov.innerHTML=`<div class="cg"><img src="../coach/icon-192.png" alt="" style="width:84px;height:84px;border-radius:18px"><h1>Coaches’ Hub</h1><p>Coaches only. Sign in with the account Niko set up for you.</p>
+    <button class="btn" id="cgG">Continue with Google</button><div class="cgor">or</div>
+    <input id="cgE" type="email" placeholder="Email" autocomplete="email"><input id="cgP" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="btn ghost" id="cgGo">Sign in with email</button><button class="cglink" id="cgR">Forgot password?</button><div id="cgM" class="cgm"></div></div>`;
+  const css=document.createElement('style');css.textContent=`#cgate{position:fixed;inset:0;z-index:100;background:#0f1013;display:flex;align-items:center;justify-content:center;padding:20px}#cgate .cg{background:#fff;color:#15171b;border-radius:18px;padding:24px;max-width:380px;width:100%;text-align:center}#cgate h1{margin:10px 0 4px;font-size:26px}#cgate p{color:#666;margin:0 0 14px}#cgate input{width:100%;margin:6px 0;padding:12px;border:1px solid #ddd;border-radius:10px;font:inherit}#cgate .btn{width:100%;margin-top:6px}.cgor{color:#999;font-size:12px;margin:10px 0 4px}.cglink{border:0;background:none;color:#666;text-decoration:underline;margin-top:8px}.cgm{color:#b3261e;margin-top:8px;font-size:14px}`;
+  let shown=false;const show=m=>{if(!shown){document.body.appendChild(css);document.body.appendChild(ov);shown=true;
+      ov.querySelector('#cgG').onclick=async()=>{try{await FB.signInGoogle()}catch(e){ov.querySelector('#cgM').textContent=FB.errText(e)}};
+      ov.querySelector('#cgGo').onclick=async()=>{try{await FB.signInEmail(ov.querySelector('#cgE').value,ov.querySelector('#cgP').value)}catch(e){ov.querySelector('#cgM').textContent=FB.errText(e)}};
+      ov.querySelector('#cgR').onclick=async()=>{const e=ov.querySelector('#cgE').value;if(!e){ov.querySelector('#cgM').textContent='Type your email first.';return}try{await FB.reset(e);ov.querySelector('#cgM').textContent='Reset link sent — check your email.'}catch(x){ov.querySelector('#cgM').textContent=FB.errText(x)}}}
+    ov.querySelector('#cgM').textContent=m||''};
+  FB.auth.onAuthStateChanged(async u=>{if(!u)return show();
+    try{await FB.fs.doc('config/slots').get();ov.remove();css.remove();resolve(u)}
+    catch(e){show(`${u.email} isn’t on the coach list. `);const b=document.createElement('button');b.className='cglink';b.textContent='Sign out';b.onclick=()=>FB.auth.signOut();ov.querySelector('#cgM').appendChild(b)}})})}
+
+/* ---------- scouting data lives behind sign-in ---------- */
+async function loadScout(){try{const s=await db.doc('config/scout').get();if(s.exists){SCOUT=s.data().scout||{};SCOUT_LOADED=true;renderAll()}}catch(e){}}
+
+/* ---------- build what parents see ---------- */
+function to24(t){const m=String(t||'').match(/(\d+):(\d+)\s*(AM|PM)/i);if(!m)return '00:00';let h=+m[1]%12;if(/pm/i.test(m[3]))h+=12;return String(h).padStart(2,'0')+':'+m[2]}
+const DOWN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date();today.setHours(0,0,0,0);
+  G(k).forEach(g=>{const date=gYmd(g);if(!date)return;const b=S.box[boxId(k,g)]||{};
+    ev.push({id:'g_'+date+'_'+String(g.sid||g.opp||'').replace(/[^A-Za-z0-9]+/g,''),type:'game',date,start:to24(g.time),opp:g.opp||'',oppShort:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha||'',gym:g.gym||'',court:g.court||'',jersey:g.jersey||(g.ha==='HOME'?t.light:t.dark)||'',us:b.us??'',them:b.them??'',oppRec:g.sid?recOf(k,g.sid):'',note:g.note||'',cancelled:!!g.cancelled})});
+  const dates=ev.map(e=>e.date).sort();const last=dates.length?pd(dates[dates.length-1]):new Date(today.getTime()+120*864e5);
+  const from=new Date(today.getTime()-28*864e5),to=new Date(Math.max(last.getTime()+14*864e5,today.getTime()+42*864e5));
+  for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){const date=ymd(d);
+    slots().forEach(sl=>{if(sl.team!==k||sl.dow!==d.getDay())return;const id=prId(k,date,sl.start);if(S.prs[id])return;ev.push({id:'p_'+id,type:'practice',date,start:sl.start,end:sl.end,loc:sl.loc||''})})}
+  Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date)return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
+  ev.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const sl=slots().filter(s=>s.team===k).map(s=>({day:DOWN[s.dow],start:s.start,end:s.end,loc:s.loc}));
+  return {events:ev,slots:sl,coach:kit.coach||t.coach,info:(TINFO[k]||{}).info||''}}
+function rosterFor(k){return {players:(st(k).roster||[]).filter(p=>p.n).map(p=>({n:p.n,num:p.num||''})).sort((a,b)=>(+a.num||99)-(+b.num||99))}}
+function seasonFor(k){const rec=myRecord(k),dv=divOf(k),doc=S.stand[dv.replace('/','')]||{};
+  return {rec,div:TEAMS[k].div,updated:doc.asOf||'',
+   results:results(k).map(({g,b})=>({date:gYmd(g),opp:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha,us:+b.us,them:+b.them})),
+   standings:standRows(k).map(r=>({name:r.name,logo:TEAMLOGO[r.id]||'',w:r.w,l:r.l,t:r.t,gp:r.gp,pct:r.pct,pd:r.pd,us:r.id===myId(k)}))}}
+const PUB={};let pubTimer=null,TINFO={};
+function schedulePublish(){clearTimeout(pubTimer);pubTimer=setTimeout(publishAll,3500)}
+async function publishAll(){if(!db||!FB.auth.currentUser)return;const changes=[];
+  for(const k of ORDER){const parts={feed:feedFor(k),roster:rosterFor(k),season:seasonFor(k)};
+    for(const [n,v] of Object.entries(parts)){const j=JSON.stringify(v);if(PUB[k+n]===j)continue;
+      if(n==='feed'&&PUB[k+n]){changes.push(...diffEvents(k,JSON.parse(PUB[k+n]).events,v.events))}
+      PUB[k+n]=j;try{await db.doc(`teams/${k}/public/${n}`).set(Object.assign({},v,{at:Date.now()}))}catch(e){console.warn('publish',k,n,e)}}}
+  if(changes.length&&Date.now()-(window.LOCAL_EDIT||0)<20000)offerAlert(changes)}
+function diffEvents(k,a,b){const today=ymd(new Date()),A={},B={},out=[];a.forEach(e=>A[e.id]=e);b.forEach(e=>B[e.id]=e);
+  const nm=e=>(e.type==='game'?'Game '+(e.ha==='HOME'?'vs ':'@ ')+e.oppShort:'Practice')+' '+fmtD(e.date);
+  b.forEach(e=>{const o=A[e.id];if(e.date<today&&(!o||o.date<today))return;
+    if(!o){if(e.type==='practice'&&/^p_/.test(e.id)&&!S.prs[e.id.slice(2)])return;out.push({k,t:`Added: ${nm(e)}, ${t12x(e.start)} at ${e.loc||e.gym}`});return}
+    if(e.cancelled&&!o.cancelled)out.push({k,t:`Cancelled: ${nm(e)}`});
+    else if(!e.cancelled&&o.cancelled)out.push({k,t:`Back on: ${nm(e)}, ${t12x(e.start)}`});
+    else if(o.date!==e.date)out.push({k,t:`Moved: ${nm(o)} is now ${fmtD(e.date)}, ${t12x(e.start)}`});
+    else if(o.start!==e.start||o.end!==e.end)out.push({k,t:`New time: ${nm(e)} is now ${t12x(e.start)}${e.end?'–'+t12x(e.end):''}`});
+    else if((o.loc||o.gym)!==(e.loc||e.gym))out.push({k,t:`New location: ${nm(e)} is at ${e.loc||e.gym}`})});
+  a.forEach(o=>{if(o.date>=today&&!B[o.id])out.push({k,t:`Removed: ${nm(o)}`})});
+  return out}
+function fmtD(s){const d=pd(s);return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+(d.getMonth()+1)+'/'+d.getDate()}
+function t12x(hm){if(!hm)return '';let [h,m]=hm.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap}
+function offerAlert(ch){let bar=document.getElementById('pubBar');if(!bar){bar=document.createElement('div');bar.id='pubBar';document.body.appendChild(bar)}
+  const byK={};ch.forEach(c=>(byK[c.k]=byK[c.k]||[]).push(c.t));
+  bar.innerHTML=`<div><b>Schedule change sent to the team app${Object.keys(byK).length>1?'s':''}.</b>${Object.entries(byK).map(([k,L])=>`<div class="small">${esc(TEAMS[k].short)}: ${L.map(esc).join(' · ')}</div>`).join('')}</div><div class="btnrow" style="margin:6px 0 0"><button class="btn sm" id="pbAl">🔔 Alert parents</button><button class="btn ghost sm" id="pbNo">No alert</button></div>`;
+  bar.querySelector('#pbNo').onclick=()=>bar.remove();
+  bar.querySelector('#pbAl').onclick=async()=>{for(const [k,L] of Object.entries(byK)){await savePost({kind:'change',title:'Schedule change',body:L.join('\n'),teams:[k],notify:true,pinned:false,files:[]})}bar.remove()}}
+
+/* ---------- Parents tab ---------- */
+const PZ={k:null,members:[],posts:[],rsvp:{},off:[]};
+function subParents(k){if(PZ.k===k)return;PZ.off.forEach(f=>f());PZ.off=[];PZ.k=k;PZ.members=[];PZ.posts=[];PZ.rsvp={};
+  const rr=()=>{if(view==='parents')renderParents()};
+  PZ.off.push(db.collection(`teams/${k}/members`).onSnapshot(q=>{PZ.members=q.docs.map(d=>Object.assign({id:d.id},d.data()));rr();badgeParents()}));
+  PZ.off.push(db.collection(`teams/${k}/posts`).orderBy('at','desc').limit(40).onSnapshot(q=>{PZ.posts=q.docs.map(d=>Object.assign({id:d.id},d.data()));rr()}));
+  PZ.off.push(db.collection(`teams/${k}/rsvp`).onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());PZ.rsvp=o;rr()}));
+  PZ.off.push(db.doc(`teams/${k}`).onSnapshot(s=>{TINFO[k]=s.exists?s.data():{};rr()}))}
+let PENDING={};
+function watchPending(){ORDER.forEach(k=>db.doc(`teams/${k}`).onSnapshot(s=>{TINFO[k]=s.exists?s.data():{};schedulePublish()},()=>{}));ORDER.forEach(k=>db.collection(`teams/${k}/members`).where('status','==','pending').onSnapshot(q=>{PENDING[k]=q.size;badgeParents()},()=>{}))}
+function badgeParents(){const b=document.querySelector('#nav [data-v="parents"]');if(!b)return;const n=Object.values(PENDING).reduce((a,x)=>a+x,0);b.innerHTML='Parents'+(n?` <span class="pbadge">${n}</span>`:'')}
+let PDRAFT={kind:'team',title:'',body:'',teams:null,pinned:false,notify:true,files:[]};
+function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div class="panel">Sign in first.</div>';return}subParents(k);
+  const url=SITE_BASE+TPATH[k]+'/';const M=PZ.members,pend=M.filter(m=>m.status==='pending'),ok=M.filter(m=>m.status==='ok');
+  if(!PDRAFT.teams)PDRAFT.teams=[k];
+  const evs=JSON.parse(PUB[k+'feed']||'{"events":[]}').events.filter(e=>e.date>=ymd(new Date())&&!e.cancelled).slice(0,6);
+  const roster=(st(k).roster||[]).map(p=>p.n).filter(Boolean);
+  $('paBody').innerHTML=`<div class="g2w">
+   <div class="panel"><h2>${esc(t.short)} team app <span class="r">what parents install</span></h2>
+     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div id="paQR" style="background:#fff;padding:8px;border-radius:8px"></div><div style="flex:1;min-width:200px">
+     <div class="small" style="word-break:break-all"><a href="${url}" target="_blank" rel="noopener">${esc(url)}</a></div>
+     <div class="btnrow"><button class="btn sm" id="paShare">Share link</button><button class="btn ghost sm" id="paCopy">Copy invite text</button></div>
+     <div class="small" id="paMsg">Parents open the link, sign in, and ask to join. You approve them here.</div></div></div>
+     <h3 class="pbg" style="margin-top:16px">Join requests ${pend.length?`(${pend.length})`:''}</h3>
+     ${pend.length?pend.map(m=>`<div class="mrow"><div><b>${esc(m.name)}</b> <span class="small">${esc(m.rel||'')} of ${esc((m.players||[]).join(', '))}</span><div class="small">${esc(m.email||'')}${m.phone?' · '+esc(m.phone):''}</div>${(m.players||[]).some(p=>!roster.some(r=>r.toLowerCase()===p.toLowerCase()))?'<div class="small" style="color:var(--bad)">Player name doesn’t match the roster — double-check.</div>':''}</div><div class="btnrow" style="margin:0"><button class="btn sm" data-ok="${esc(m.id)}">Approve</button><button class="btn ghost sm" data-no="${esc(m.id)}">Decline</button></div></div>`).join(''):'<p class="small">No one waiting.</p>'}
+     <h3 class="pbg">Families (${ok.length})</h3>
+     ${ok.length?ok.sort((a,b)=>(a.players||[''])[0].localeCompare((b.players||[''])[0])).map(m=>`<div class="mrow"><div><b>${esc((m.players||[]).join(', '))}</b> <span class="small">· ${esc(m.name)} (${esc(m.rel||'')})</span><div class="small">${esc(m.email||'')}${m.phone?' · <a href="tel:'+esc(m.phone)+'">'+esc(m.phone)+'</a>':''}</div></div><button class="btn ghost sm" data-rm="${esc(m.id)}">Remove</button></div>`).join(''):'<p class="small">Nobody yet — share the link with your parents group.</p>'}
+     ${roster.length?`<div class="small" style="margin-top:8px"><b>No family signed up yet:</b> ${roster.filter(r=>!ok.some(m=>(m.players||[]).some(p=>p.toLowerCase()===r.toLowerCase()))).map(esc).join(', ')||'everyone’s in ✔'}</div>`:''}
+   </div>
+   <div class="panel"><h2>Post to parents <span class="r">news · picture day · league</span></h2>
+     <div class="fields">
+      <div class="f w2"><label for="pzKind">Type</label><select id="pzKind">${Object.entries({team:'Team news',league:'League news',picture:'Picture day',change:'Schedule change',reminder:'Reminder',game:'Game recap'}).map(([a,b])=>`<option value="${a}" ${PDRAFT.kind===a?'selected':''}>${b}</option>`).join('')}</select></div>
+      <div class="f w2"><label>Send to</label><div class="chips">${ORDER.map(x=>`<button class="chip ${PDRAFT.teams.includes(x)?'on':''}" data-pt="${x}">${esc(TEAMS[x].short)}</button>`).join('')}</div></div>
+      <div class="f w4"><label for="pzTitle">Headline</label><input id="pzTitle" value="${esc(PDRAFT.title)}" placeholder="Picture day is Saturday 1/10"></div>
+      <div class="f w4"><label for="pzBody">Message</label><textarea class="big" id="pzBody" placeholder="What parents need to know.">${esc(PDRAFT.body)}</textarea><div class="btnrow" style="margin-top:6px"><button class="mic" data-mic="pzBody">🎙 Dictate</button></div></div>
+      <div class="f w4"><label>Attachments (photos or PDFs — flyers, order forms)</label><label class="btn ghost sm" style="cursor:pointer;display:inline-flex">📎 Add files<input type="file" id="pzFiles" accept="image/*,application/pdf" multiple hidden></label>
+        <div class="chips" id="pzFl">${PDRAFT.files.map((f,i)=>`<span class="chip on">${esc(f.name)} <button class="x" data-fx="${i}" aria-label="Remove">×</button></span>`).join('')}</div><div class="small" id="pzFm"></div></div>
+      <div class="f w4" style="display:flex;gap:18px;flex-wrap:wrap"><label class="ck"><input type="checkbox" id="pzPin" ${PDRAFT.pinned?'checked':''}> Pin to the top</label><label class="ck"><input type="checkbox" id="pzNot" ${PDRAFT.notify?'checked':''}> Send a phone alert</label></div>
+     </div><div class="btnrow"><button class="btn" id="pzGo">Post</button><span class="small" id="pzMsg"></span></div>
+     <h3 class="pbg">Posted to ${esc(t.short)}</h3>
+     ${PZ.posts.length?PZ.posts.map(p=>`<div class="mrow"><div><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.06em">${esc(p.kind)}${p.pinned?' · 📌':''}</span><div><b>${esc(p.title)}</b></div><div class="small">${esc((p.body||'').slice(0,120))}${(p.files||[]).length?' · 📎 '+p.files.length:''}</div></div><div class="btnrow" style="margin:0"><button class="btn ghost sm" data-pin="${esc(p.id)}">${p.pinned?'Unpin':'Pin'}</button><button class="btn ghost sm" data-del="${esc(p.id)}">Delete</button></div></div>`).join(''):'<p class="small">Nothing posted yet.</p>'}
+   </div>
+   <div class="panel"><h2>Who’s coming <span class="r">from parents’ RSVPs</span></h2>
+     ${evs.length?evs.map(e=>{const c={y:[],m:[],n:[]};Object.values(PZ.rsvp).forEach(d=>{const r=d.r&&d.r[e.id];if(r)Object.entries(r).forEach(([p,s])=>c[s]&&c[s].push(p))});const no=roster.filter(r=>![...c.y,...c.m,...c.n].some(p=>p.toLowerCase()===r.toLowerCase()));
+       return `<div class="mrow" style="display:block"><b>${e.type==='game'?'Game '+(e.ha==='HOME'?'vs ':'@ ')+esc(e.oppShort):'Practice'}</b> <span class="small">${fmtD(e.date)} · ${t12x(e.start)}</span>
+        <div class="small"><span style="color:var(--ok)">✔ ${c.y.length}</span> ${c.y.map(esc).join(', ')}</div>${c.m.length?`<div class="small"><span style="color:#c98a12">? ${c.m.length}</span> ${c.m.map(esc).join(', ')}</div>`:''}${c.n.length?`<div class="small"><span style="color:var(--bad)">✕ ${c.n.length}</span> ${c.n.map(esc).join(', ')}</div>`:''}${no.length?`<div class="small">No reply: ${no.map(esc).join(', ')}</div>`:''}</div>`}).join(''):'<p class="small">Upcoming practices and games show here once parents start replying.</p>'}
+   </div>
+   <div class="panel"><h2>Team info for parents <span class="r">shows on their Team tab</span></h2>
+     <textarea class="big" id="paInfo" placeholder="Snack schedule, what to bring, uniform care, how to reach the coaches…">${esc((TINFO[k]||{}).info||'')}</textarea>
+     <div class="btnrow"><button class="mic" data-mic="paInfo">🎙 Dictate</button><button class="btn sm" id="paInfoS">Save</button><span class="small" id="paInfoM"></span></div>
+     <h3 class="pbg">Move data from the old Claude Hub</h3><p class="small">One time only: pick the <b>hub-export.json</b> file Claude gave you.</p>
+     <label class="btn ghost sm" style="cursor:pointer;display:inline-flex">Import hub-export.json<input type="file" id="paImp" accept="application/json,.json" hidden></label><span class="small" id="paImpM"></span>
+   </div></div>`;
+  try{if(window.QRCode){new QRCode($('paQR'),{text:url,width:112,height:112,correctLevel:QRCode.CorrectLevel.M})}else $('paQR').remove()}catch(e){}
+  const invite=`${t.name} ${t.grade||''} parents — our team app is live! Schedule, practice changes, picture day, RSVPs and game-day alerts all in one place.\n\n1) Open: ${url}\n2) Sign in and ask to join (I’ll approve you)\n3) Add it to your home screen and turn on alerts\n\n— Coach ${(st(k).coach||t.coach).split('/')[0].trim().split(' ')[0]}`;
+  $('paShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:t.short+' team app',text:invite,url});else{await navigator.clipboard.writeText(invite);$('paMsg').textContent='Invite copied.'}}catch(e){}};
+  $('paCopy').onclick=async()=>{try{await navigator.clipboard.writeText(invite);$('paMsg').textContent='Invite text copied — paste it in your parents group text.'}catch(e){$('paMsg').textContent=invite}};
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>db.doc(`teams/${k}/members/${b.dataset.ok}`).update({status:'ok',okBy:me,okAt:Date.now()}));
+  document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>db.doc(`teams/${k}/members/${b.dataset.no}`).update({status:'no'}));
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove for sure?';return}db.doc(`teams/${k}/members/${b.dataset.rm}`).delete()});
+  document.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{const x=b.dataset.pt;PDRAFT.teams=PDRAFT.teams.includes(x)?PDRAFT.teams.filter(y=>y!==x):PDRAFT.teams.concat(x);b.classList.toggle('on')});
+  $('pzKind').onchange=e=>{PDRAFT.kind=e.target.value;if((e.target.value==='league'||e.target.value==='picture')&&PDRAFT.teams.length===1){PDRAFT.teams=ORDER.slice();renderParents()}};
+  $('pzTitle').oninput=e=>PDRAFT.title=e.target.value;$('pzBody').oninput=e=>PDRAFT.body=e.target.value;
+  $('pzPin').onchange=e=>PDRAFT.pinned=e.target.checked;$('pzNot').onchange=e=>PDRAFT.notify=e.target.checked;
+  document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{PDRAFT.files.splice(+b.dataset.fx,1);renderParents()});
+  $('pzFiles').onchange=async e=>{const fs=[...e.target.files];$('pzFm').textContent='Getting files ready…';for(const f of fs){try{PDRAFT.files.push(await prepFile(f))}catch(x){$('pzFm').textContent=`Couldn’t use ${f.name}: ${x.message||x}`}}renderParents()};
+  $('pzGo').onclick=async()=>{if(!PDRAFT.title.trim()){$('pzMsg').textContent='Add a headline.';return}if(!PDRAFT.teams.length){$('pzMsg').textContent='Pick at least one team.';return}
+    $('pzGo').disabled=true;$('pzMsg').textContent='Posting…';try{await savePost(PDRAFT);PDRAFT={kind:'team',title:'',body:'',teams:[k],pinned:false,notify:true,files:[]};renderParents()}catch(x){$('pzGo').disabled=false;$('pzMsg').textContent='Didn’t post: '+(x.message||x.code||x)}};
+  document.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>{const p=PZ.posts.find(x=>x.id===b.dataset.pin);db.doc(`teams/${k}/posts/${p.id}`).update({pinned:!p.pinned})});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Delete for everyone?';return}const p=PZ.posts.find(x=>x.id===b.dataset.del);
+    for(const f of (p.files||[]))for(const id of [...(f.pages||[]),f.thumb,f.pdf].filter(Boolean))await db.doc(`teams/${k}/files/${id}`).delete().catch(()=>{});await db.doc(`teams/${k}/posts/${p.id}`).delete()});
+  $('paInfoS').onclick=async()=>{TINFO[k]=Object.assign({},TINFO[k],{info:$('paInfo').value});await db.doc(`teams/${k}`).set(TINFO[k]);$('paInfoM').textContent=' Saved';schedulePublish()};
+  $('paImp').onchange=e=>importHub(e.target.files[0]);
+  wireMics($('paBody'))}
+
+/* attachments: photos shrink to phone size; PDFs become page pictures (and keep the PDF if it’s small) */
+async function imgToJpeg(src,max,q){const im=await createImageBitmap(src);const sc=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
+async function prepFile(f){
+  if(f.type.startsWith('image/')){let d=await imgToJpeg(f,1600,.82);if(d.length>900000)d=await imgToJpeg(f,1200,.7);return {name:f.name,pages:[d],thumbData:await imgToJpeg(f,360,.7)}}
+  if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('PDF reader didn’t load');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const buf=await f.arrayBuffer();const doc=await pdfjsLib.getDocument({data:buf.slice(0)}).promise;const pages=[];let thumb='';
+    for(let i=1;i<=Math.min(doc.numPages,8);i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});const sc=Math.min(2.2,1500/Math.max(vp.width,vp.height));const v2=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=v2.width;c.height=v2.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v2}).promise;let d=c.toDataURL('image/jpeg',.8);if(d.length>900000)d=c.toDataURL('image/jpeg',.6);pages.push(d);if(i===1){const t=document.createElement('canvas');const ts=360/Math.max(c.width,c.height);t.width=c.width*ts;t.height=c.height*ts;t.getContext('2d').drawImage(c,0,0,t.width,t.height);thumb=t.toDataURL('image/jpeg',.7)}}
+    let pdf='';if(f.size<650000){pdf=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
+    return {name:f.name,pages,thumbData:thumb,pdfData:pdf,more:doc.numPages>8?doc.numPages-8:0}}
+  throw new Error('only photos and PDFs')}
+async function savePost(d){const at=Date.now();
+  for(const k of d.teams){const files=[];
+    for(const f of d.files||[]){const ids={pages:[]};const fid=()=>Math.random().toString(36).slice(2,10)+at.toString(36);
+      for(const p of f.pages){const id=fid();await db.doc(`teams/${k}/files/${id}`).set({data:p,at});ids.pages.push(id)}
+      ids.thumb=fid();await db.doc(`teams/${k}/files/${ids.thumb}`).set({data:f.thumbData||f.pages[0],at});
+      if(f.pdfData){ids.pdf=fid();await db.doc(`teams/${k}/files/${ids.pdf}`).set({data:f.pdfData,at})}
+      files.push({name:f.name,pages:ids.pages,thumb:ids.thumb,pdf:ids.pdf||null,more:f.more||0})}
+    await db.collection(`teams/${k}/posts`).doc().set({kind:d.kind,title:d.title.trim(),body:d.body.trim(),pinned:!!d.pinned,notify:!!d.notify,files,at,by:me,byName:(FB.auth.currentUser.displayName||'Coach')})}}
+
+/* one-time import of the Claude-hosted Hub data */
+async function importHub(file){const m=$('paImpM');if(!file)return;m.textContent=' Reading…';
+  try{const J=JSON.parse(await file.text());let n=0;
+    for(const [path,data] of Object.entries(J.docs||{})){await db.doc(path).set(data);n++;if(n%10===0)m.textContent=` Imported ${n}…`}
+    m.textContent=` Done — ${n} items moved over. Reloading…`;setTimeout(()=>location.reload(),1200)}catch(e){m.textContent=' Import failed: '+(e.message||e.code)}}

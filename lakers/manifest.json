@@ -1,0 +1,28 @@
+{
+ "name": "Lakers 1/2 Basketball",
+ "short_name": "1/2 Basketball",
+ "description": "Los Angeles Lakers \u00b7 MVYB Winter 2026\u201327 \u00b7 schedule, news and RSVPs",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#552583",
+ "theme_color": "#552583",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
