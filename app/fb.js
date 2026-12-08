@@ -50,7 +50,7 @@
     'auth/invalid-credential':'That email and password don’t match.','auth/wrong-password':'That email and password don’t match.','auth/user-not-found':'No account with that email yet — tap “Create account”.',
     'auth/email-already-in-use':'That email already has an account — sign in instead.','auth/weak-password':'Use at least 6 characters for the password.','auth/invalid-email':'That email doesn’t look right.',
     'auth/popup-closed-by-user':'Sign-in window closed.','auth/popup-blocked':'Your browser blocked the sign-in window — use email and password instead.','auth/unauthorized-domain':'Google sign-in isn’t set up for this web address yet — use email and password.',
-    'auth/network-request-failed':'No connection — try again.','permission-denied':'This account doesn’t have access.','auth/too-many-requests':'Too many tries — wait a minute and try again.'
+    'auth/network-request-failed':'No connection — try again.','auth/operation-not-allowed':'Email sign-up isn’t turned on yet — the coaches are fixing it. Try Continue with Google for now.','auth/admin-restricted-operation':'Email sign-up isn’t turned on yet — the coaches are fixing it. Try Continue with Google for now.','permission-denied':'This account doesn’t have access.','auth/too-many-requests':'Too many tries — wait a minute and try again.'
   })[c]||((e&&e.message)||'Something went wrong.').replace(/^Firebase: /,'')};
 
   // ---- push notifications ----
