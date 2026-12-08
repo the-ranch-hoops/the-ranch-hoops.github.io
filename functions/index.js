@@ -7,7 +7,7 @@ const admin = require('firebase-admin');
 admin.initializeApp();
 const db = admin.firestore();
 
-const SITE = 'https://nikosirios.github.io/mvyb-hoops/';
+const SITE = 'https://the-ranch-hoops.github.io/';
 const PATH = { buf: 'buffs', nug: 'nuggets', lal: 'lakers' };
 const SHORT = { buf: 'Buffaloes', nug: 'Nuggets', lal: 'Lakers' };
 const REGION = 'us-west2';
