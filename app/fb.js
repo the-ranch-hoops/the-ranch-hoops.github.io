@@ -42,8 +42,8 @@
   FB.ready=true;
 
   // ---- sign-in helpers ----
-  // Google's sign-in window can't open inside an iPhone home-screen app, so email is used there.
-  FB.googleOK=!(isIOS()&&isStandalone());
+  // Google's sign-in window doesn't come back on iPhone/iPad or in Safari (Apple blocks the cross-site step), so those use email.
+  FB.googleOK=!(isIOS()||/^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent));
   let gBusy=false;
   FB.signInGoogle=async()=>{if(gBusy)return;gBusy=true;const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
     try{return await FB.auth.signInWithPopup(p)}
@@ -52,6 +52,9 @@
   FB.signInEmail=(e,p)=>FB.auth.signInWithEmailAndPassword(e.trim(),p);
   FB.signUpEmail=async(e,p,name)=>{const c=await FB.auth.createUserWithEmailAndPassword(e.trim(),p);if(name)await c.user.updateProfile({displayName:name});try{await c.user.sendEmailVerification()}catch(x){}return c};
   FB.reset=e=>FB.auth.sendPasswordResetEmail(e.trim());
+  // Coach first-time setup: make a password for this email. If the email already has an account (e.g. from Google), email a set-password link instead.
+  FB.coachPassword=async(e,p)=>{e=e.trim();try{const c=await FB.auth.createUserWithEmailAndPassword(e,p);try{await c.user.sendEmailVerification()}catch(x){}return 'created'}
+    catch(x){if(x&&x.code==='auth/email-already-in-use'){await FB.auth.sendPasswordResetEmail(e);return 'reset'}throw x}};
   FB.errText=e=>{const c=(e&&e.code)||'';return({
     'auth/invalid-credential':'That email and password don’t match.','auth/wrong-password':'That email and password don’t match.','auth/user-not-found':'No account with that email yet — tap “Create account”.',
     'auth/email-already-in-use':'That email already has an account — sign in instead.','auth/weak-password':'Use at least 6 characters for the password.','auth/invalid-email':'That email doesn’t look right.',
