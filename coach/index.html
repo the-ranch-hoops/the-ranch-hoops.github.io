@@ -10,8 +10,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796769190"></script>
-<script src="../app/fb.js?v=1796769190"></script>
+<script src="../app/firebase-config.js?v=1796769318"></script>
+<script src="../app/fb.js?v=1796769318"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -1209,7 +1209,7 @@ function coachGate(){return new Promise(resolve=>{
     catch(e){show(`${u.email} isn’t on the coach list. `);const b=document.createElement('button');b.className='cglink';b.textContent='Sign out';b.onclick=()=>FB.auth.signOut();ov.querySelector('#cgM').appendChild(b)}})})}
 
 /* ---------- scouting data lives behind sign-in ---------- */
-async function loadScout(){try{const s=await db.doc('config/scout').get();if(s.exists){SCOUT=s.data().scout||{};SCOUT_LOADED=true;renderAll()}}catch(e){}}
+async function loadScout(){try{const s=await db.doc('config/scout').get();if(s.exists){let x=s.data().scout||{};while(x&&x.scout&&x.divt)x=x.scout;SCOUT=x;SCOUT_LOADED=true;renderAll()}}catch(e){}}
 
 /* ---------- build what parents see ---------- */
 function to24(t){const m=String(t||'').match(/(\d+):(\d+)\s*(AM|PM)/i);if(!m)return '00:00';let h=+m[1]%12;if(/pm/i.test(m[3]))h+=12;return String(h).padStart(2,'0')+':'+m[2]}
