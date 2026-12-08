@@ -6,7 +6,7 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isCoach() {
       return signedIn() && request.auth.token.email != null
-        && request.auth.token.email.lower() in ['coach-email-goes-here@example.com'] /*coaches*/;
+        && request.auth.token.email.lower() in ['niko.sirios@gmail.com', 'adamalfaro7@gmail.com'] /*coaches*/;
     }
     function memberDoc(t) { return /databases/$(database)/documents/teams/$(t)/members/$(request.auth.uid); }
     function isMember(t) { return signedIn() && exists(memberDoc(t)) && get(memberDoc(t)).data.status == 'ok'; }
