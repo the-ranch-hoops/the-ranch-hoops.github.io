@@ -10,8 +10,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796769318"></script>
-<script src="../app/fb.js?v=1796769318"></script>
+<script src="../app/firebase-config.js?v=1796770223"></script>
+<script src="../app/fb.js?v=1796770223"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -116,6 +116,9 @@ table.rot input.nmi:focus{border-color:var(--line)}
 .pbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#c0392b;color:#fff;font-size:11px;line-height:18px;text-align:center}
 #pubBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:80;background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:min(560px,92vw)}
 label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--ink)!important;cursor:pointer}label.ck input{width:auto!important;min-height:0!important;margin:0}
+/*mobile-hdr*/@media (max-width:760px){.top{position:sticky;top:0;z-index:60;gap:8px 8px!important;padding-bottom:8px!important}.top .lg{width:34px!important;height:34px!important}.top h1{font-size:22px!important}.top .who{display:none}
+ .nav{order:5;width:100%;flex-wrap:nowrap!important;overflow-x:auto;margin-left:0!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}.nav::-webkit-scrollbar{display:none}.nav button{flex:none;padding:8px 12px!important}
+ .hubout{padding:7px 10px!important;font-size:13px!important;margin-left:0!important}#hubRf{margin-left:auto!important}}
 /*safe-cover*/html{background:#111}body:before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#111;z-index:90}.top{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}
 .hubout{margin-left:10px;text-decoration:none;display:inline-flex;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;align-self:center}.hubout:hover{background:rgba(255,255,255,.1)}
 .chip .x{border:0;background:none;color:inherit;font-weight:800;margin-left:4px;padding:0}
@@ -321,7 +324,7 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 <div class="top">
   <img class="lg" src="" id="mvybLogo" alt="">
   <div><h1 class="d">COACHES' HUB</h1><div class="who" id="who">Buffaloes · Nuggets · Lakers — MVYB Winter 2026-27</div></div>
-  <div class="nav" id="nav"><button data-v="game">Game day</button><button data-v="practice">Practice</button><button data-v="notes">Work-on notes</button><button data-v="playbook">Playbook</button><button data-v="parents">Parents</button><button data-v="season">Season</button><button data-v="drills">Drill library</button></div><button id="hubRf" class="hubout" title="Refresh" onclick="this.textContent=\'Refreshing…\';location.reload()">↻ Refresh</button><a id="hubParent" class="hubout" hidden target="_blank" rel="noopener">Parent view</a><button id="hubOut" class="hubout" hidden>Sign out</button>
+  <div class="nav" id="nav"><button data-v="game">Game day</button><button data-v="practice">Practice</button><button data-v="notes">Work-on notes</button><button data-v="playbook">Playbook</button><button data-v="parents">Parents</button><button data-v="season">Season</button><button data-v="drills">Drill library</button></div><button id="hubRf" class="hubout" title="Refresh" onclick="location.reload()">↻ Refresh</button><a id="hubParent" class="hubout" hidden target="_blank" rel="noopener">Parent view</a><button id="hubOut" class="hubout" hidden>Sign out</button>
 </div>
 <div class="teams" id="teamTabs"></div>
 <div class="wrap">
@@ -1328,7 +1331,7 @@ function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div c
   $('paCopy').onclick=async()=>{try{await navigator.clipboard.writeText(invite);$('paMsg').textContent='Invite text copied — paste it in your parents group text.'}catch(e){$('paMsg').textContent=invite}};
   document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>db.doc(`teams/${k}/members/${b.dataset.ok}`).update({status:'ok',okBy:me,okAt:Date.now()}));
   document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>db.doc(`teams/${k}/members/${b.dataset.no}`).update({status:'no'}));
-  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove for sure?';return}db.doc(`teams/${k}/members/${b.dataset.rm}`).delete()});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove for sure?';return}db.doc(`teams/${k}/members/${b.dataset.rm}`).delete();db.doc(`teams/${k}/directory/${b.dataset.rm}`).delete().catch(()=>{})});
   document.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{const x=b.dataset.pt;PDRAFT.teams=PDRAFT.teams.includes(x)?PDRAFT.teams.filter(y=>y!==x):PDRAFT.teams.concat(x);b.classList.toggle('on')});
   $('pzKind').onchange=e=>{PDRAFT.kind=e.target.value;if((e.target.value==='league'||e.target.value==='picture')&&PDRAFT.teams.length===1){PDRAFT.teams=ORDER.slice();renderParents()}};
   $('pzTitle').oninput=e=>PDRAFT.title=e.target.value;$('pzBody').oninput=e=>PDRAFT.body=e.target.value;

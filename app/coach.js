@@ -162,7 +162,7 @@ function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div c
   $('paCopy').onclick=async()=>{try{await navigator.clipboard.writeText(invite);$('paMsg').textContent='Invite text copied — paste it in your parents group text.'}catch(e){$('paMsg').textContent=invite}};
   document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>db.doc(`teams/${k}/members/${b.dataset.ok}`).update({status:'ok',okBy:me,okAt:Date.now()}));
   document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>db.doc(`teams/${k}/members/${b.dataset.no}`).update({status:'no'}));
-  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove for sure?';return}db.doc(`teams/${k}/members/${b.dataset.rm}`).delete()});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove for sure?';return}db.doc(`teams/${k}/members/${b.dataset.rm}`).delete();db.doc(`teams/${k}/directory/${b.dataset.rm}`).delete().catch(()=>{})});
   document.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{const x=b.dataset.pt;PDRAFT.teams=PDRAFT.teams.includes(x)?PDRAFT.teams.filter(y=>y!==x):PDRAFT.teams.concat(x);b.classList.toggle('on')});
   $('pzKind').onchange=e=>{PDRAFT.kind=e.target.value;if((e.target.value==='league'||e.target.value==='picture')&&PDRAFT.teams.length===1){PDRAFT.teams=ORDER.slice();renderParents()}};
   $('pzTitle').oninput=e=>PDRAFT.title=e.target.value;$('pzBody').oninput=e=>PDRAFT.body=e.target.value;

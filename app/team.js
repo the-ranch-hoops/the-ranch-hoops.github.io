@@ -7,8 +7,9 @@ const ICON={
  news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>',
  team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .3 5.5 2.6 5.5 5.8"/></svg>',
  stand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>',
+ chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>',
  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>'};
-const TABS=[['sched','Schedule'],['news','News'],['team','Team'],['stand','Standings'],['me','Me']];
+const TABS=[['sched','Schedule'],['news','News'],['chat','Chat'],['team','Team'],['stand','Standings'],['me','Me']];
 const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function pd(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -25,7 +26,7 @@ function header(){const rec=st.season&&st.season.rec;const r=rec&&(rec.w+rec.l+r
   return `<header class="top"><img src="logo.png" alt=""><div class="tt"><div class="nm disp"><span class="skw">${esc(TM.short)}</span></div><div class="sub">${esc(TM.label)}</div></div>${r?`<div class="rec">Record<b>${r}</b></div>`:''}<button class="rf" id="rf" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></header><div class="stripe"></div>`}
 function wireRefresh(){const b=document.getElementById('rf');if(b)b.onclick=()=>{b.classList.add('spin');setTimeout(()=>location.reload(),250)}}
 function tabsBar(){const unread=st.posts.some(p=>(p.at||0)>st.seenPosts);
-  return `<nav class="tabs">${TABS.map(([k,n])=>`<button data-tab="${k}" class="${st.view===k?'on':''}" aria-label="${n}">${ICON[k]}<span>${n}${k==='news'&&unread&&st.view!=='news'?'<i class="badge"></i>':''}</span></button>`).join('')}</nav>`}
+  return `<nav class="tabs">${TABS.map(([k,n])=>`<button data-tab="${k}" class="${st.view===k?'on':''}" aria-label="${n}">${ICON[k]}<span>${n}${k==='news'&&unread&&st.view!=='news'?'<i class="badge"></i>':''}${k==='chat'&&typeof unreadCount==='function'&&unreadCount()&&st.view!=='chat'?'<i class="badge"></i>':''}</span></button>`).join('')}</nav>`}
 
 /* ---------------- boot & auth ---------------- */
 async function boot(){applyTheme();
@@ -38,8 +39,8 @@ async function boot(){applyTheme();
       if(!st.member){FB.db.doc(`teams/${K}/public/feed`).get().then(()=>{st.member={name:(u.displayName||u.email||'Coach'),players:[],status:'ok',coach:true,virtual:true};if(!st.live)startLive();render()}).catch(()=>renderJoin());return}
       if(st.member.status==='ok'){if(!st.live)startLive();render()}else{stopLive();renderWait()}},e=>renderGate(FB.errText(e)));
     st.unsub.push(off)})}
-function stopLive(){(st.liveOff||[]).forEach(f=>f());st.liveOff=[];st.live=false}
-function startLive(){st.live=true;st.liveOff=[];const L=st.liveOff,rr=()=>render();
+function stopLive(){try{chatStop()}catch(e){}(st.liveOff||[]).forEach(f=>f());st.liveOff=[];st.live=false}
+function startLive(){st.live=true;st.liveOff=[];const L=st.liveOff,rr=()=>{if(st.view==='chat'&&document.getElementById('chatBody'))return chatBadge();render()};setTimeout(()=>{try{chatStart()}catch(e){}},0);
   L.push(FB.db.doc(`teams/${K}/public/feed`).onSnapshot(s=>{st.feed=s.exists?s.data():null;rr()}));
   L.push(FB.db.doc(`teams/${K}/public/roster`).onSnapshot(s=>{st.roster=s.exists?s.data():null;rr()}));
   L.push(FB.db.doc(`teams/${K}/public/season`).onSnapshot(s=>{st.season=s.exists?s.data():null;rr()}));
@@ -92,7 +93,7 @@ function render(){if(!st.member||st.member.status!=='ok')return;
   const y=window.scrollY;const keep=document.querySelector('.sheet-bg,.viewer');
   document.body.innerHTML='<div class="hdr">'+header()+(st.member.coach?`<div class="cbar">👀 Parent view — exactly what families see <a href="../coach/">Back to Hub</a></div>`:'')+'</div>'+`<main id="main"></main>`+tabsBar();wireRefresh();if(keep)document.body.appendChild(keep);
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.view=b.dataset.tab;localStorage.setItem('tv.'+K,st.view);render();window.scrollTo(0,0)});
-  ({sched:vSched,news:vNews,team:vTeam,stand:vStand,me:vMe})[st.view]();
+  ({sched:vSched,news:vNews,chat:vChat,team:vTeam,stand:vStand,me:vMe})[st.view]();
   if(st.lastView===st.view)window.scrollTo(0,y);st.lastView=st.view}
 
 function events(){return ((st.feed&&st.feed.events)||[]).slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))}

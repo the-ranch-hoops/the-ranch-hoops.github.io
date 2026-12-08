@@ -34,6 +34,33 @@ service cloud.firestore {
         allow read: if isCoach() || isMember(t);
         allow write: if isCoach() || (isMember(t) && request.auth.uid == uid);
       }
+      match /directory/{uid} {
+        allow read: if isCoach() || isMember(t);
+        allow create, update: if (isCoach() || isMember(t)) && request.auth.uid == uid;
+        allow delete: if isCoach() || (signedIn() && request.auth.uid == uid);
+      }
+      // Team group chat: everyone on the team reads; you can only post as yourself.
+      match /chat/{id} {
+        allow read: if isCoach() || isMember(t);
+        allow create: if (isCoach() || isMember(t)) && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
+        allow delete: if isCoach() || (signedIn() && resource.data.uid == request.auth.uid);
+      }
+      // Private messages: only the two people in the conversation can read them (coaches included).
+      match /dms/{id} {
+        allow read: if signedIn() && request.auth.uid in resource.data.members;
+        allow create: if (isCoach() || isMember(t)) && request.auth.uid in request.resource.data.members
+          && request.resource.data.members.size() == 2;
+        allow update: if signedIn() && request.auth.uid in resource.data.members
+          && request.resource.data.members == resource.data.members;
+        match /msgs/{m} {
+          allow read: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/teams/$(t)/dms/$(id)).data.members;
+          allow create: if (isCoach() || isMember(t)) && request.resource.data.uid == request.auth.uid
+            && request.auth.uid in get(/databases/$(database)/documents/teams/$(t)/dms/$(id)).data.members
+            && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
+          allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        }
+      }
       match /tokens/{uid}  {
         allow read: if isCoach();
         allow write: if signedIn() && request.auth.uid == uid;

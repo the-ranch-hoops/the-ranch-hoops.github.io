@@ -12,14 +12,15 @@ const PATH = { buf: 'buffs', nug: 'nuggets', lal: 'lakers' };
 const SHORT = { buf: 'Buffaloes', nug: 'Nuggets', lal: 'Lakers' };
 const REGION = 'us-west2';
 
-async function sendTeam(t, title, body, tag) {
+async function sendTeam(t, title, body, tag, opts) {
+  opts = opts || {};
   const [tokSnap, memSnap] = await Promise.all([
     db.collection(`teams/${t}/tokens`).get(),
     db.collection(`teams/${t}/members`).where('status', '==', 'ok').get()
   ]);
   const ok = new Set(memSnap.docs.map(d => d.id));
   const owner = {}, tokens = [];
-  tokSnap.docs.forEach(d => { if (!ok.has(d.id)) return; (d.data().tokens || []).forEach(x => { tokens.push(x); owner[x] = d.id; }); });
+  tokSnap.docs.forEach(d => { if (!ok.has(d.id) && !(opts.allow || []).includes(d.id)) return; if (opts.only && !opts.only.includes(d.id)) return; if (opts.skip && opts.skip === d.id) return; (d.data().tokens || []).forEach(x => { tokens.push(x); owner[x] = d.id; }); });
   if (!tokens.length) return 0;
   const link = SITE + PATH[t] + '/';
   let sent = 0;
@@ -67,4 +68,26 @@ exports.gameDay = onSchedule({ schedule: '0 8 * * *', timeZone: 'America/Los_Ang
       }
     }
   }
+});
+
+async function whoIs(t, uid) {
+  const d = await db.doc(`teams/${t}/directory/${uid}`).get();
+  if (!d.exists) return 'Someone';
+  const x = d.data();
+  if (x.coach) return 'Coach ' + String(x.name || '').split(' ')[0];
+  const kids = (x.players || []).map(p => String(p).split(' ')[0]).join(' & ');
+  return String(x.name || '').split(' ')[0] + (kids ? ` (${kids})` : '');
+}
+
+exports.onChat = onDocumentCreated({ document: 'teams/{t}/chat/{id}', region: REGION }, async (ev) => {
+  const m = ev.data && ev.data.data(); if (!m) return;
+  const t = ev.params.t;
+  const dir = await db.collection(`teams/${t}/directory`).where('coach', '==', true).get();
+  await sendTeam(t, `${SHORT[t]} team chat · ${await whoIs(t, m.uid)}`, String(m.text || '').slice(0, 160), 'chat-' + t, { skip: m.uid, allow: dir.docs.map(d => d.id) });
+});
+
+exports.onDM = onDocumentCreated({ document: 'teams/{t}/dms/{th}/msgs/{id}', region: REGION }, async (ev) => {
+  const m = ev.data && ev.data.data(); if (!m || !m.to) return;
+  const t = ev.params.t;
+  await sendTeam(t, `Message from ${await whoIs(t, m.uid)}`, String(m.text || '').slice(0, 160), 'dm-' + ev.params.th, { only: [m.to], allow: [m.to] });
 });
