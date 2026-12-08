@@ -108,6 +108,8 @@ function offList(){const f=st.feed||{};const L=(f.off||[]).map(o=>Object.assign(
   const g=events().filter(e=>e.type==='game').map(e=>e.date).sort();if(g.length>1){const d=pd(g[0]);const end=pd(g[g.length-1]);const has=new Set(g);
     for(let x=new Date(d);x<=end;x.setDate(x.getDate()+7)){const s=ymd(x);if(!has.has(s)&&!L.some(o=>s>=o.from&&s<=o.to&&o.scope!=='practice'))L.push({kind:'bye',from:s,to:s,label:'No game this Saturday',scope:'games'})}}
   return L.sort((a,b)=>a.from.localeCompare(b.from))}
+function gymRow(){const g=(st.feed||{}).gymThru;if(!g)return null;const d=pd(g);d.setDate(d.getDate()+1);const nm=MONTHS[d.getMonth()];
+  return {d:ymd(d),h:`<div class="off gym"><div class="dt"><div class="mo">${MON[d.getMonth()]}</div><div class="d">🏀</div></div><div class="eb"><div class="ty">Practice gym</div><div class="ti">${nm} practice times coming soon</div><div class="mt">MVYB awards indoor gym space one month at a time by lottery. We’ll post ${nm} practices as soon as the league assigns them.</div></div></div>`}}
 function offRow(o){const a=pd(o.from),b=pd(o.to);const same=o.from===o.to;
   return `<div class="off"><div class="dt"><div class="mo">${MON[a.getMonth()]}</div><div class="d">${a.getDate()}</div><div class="dw">${DOW[a.getDay()]}</div></div><div class="eb"><div class="ty">${o.kind==='bye'?'Bye week':'Week off'}</div><div class="ti">${esc(o.label||'Off')}</div><div class="mt">${same?longDate(o.from):longDate(o.from)+' – '+longDate(o.to)} · ${o.scope==='practice'?'no practice':o.scope==='games'?'no game':'no practice or games'}</div></div></div>`}
 function evRow(e){const d=pd(e.date),past=e.date<ymd(new Date()),r=resultOf(e),c=counts(e.id),mine=myPlayers().map(p=>rsvpOf(e.id,p));const ab=arriveBy(e);
@@ -129,6 +131,7 @@ function vSched(){const all=events(),today=ymd(new Date());const offs=offList();
   else if(st.cal)h+=calView(all,offs);
   else{const L=all.filter(e=>st.filter==='all'||e.type===st.filter);const up=L.filter(e=>e.date>=today),past=L.filter(e=>e.date<today).reverse();
     const rows=up.map(e=>({d:e.date,h:evRow(e)})).concat(offs.filter(o=>o.to>=today&&(st.filter==='all'||(st.filter==='game'?o.scope!=='practice':o.scope!=='games'))).map(o=>({d:o.from,h:offRow(o),o:1}))).sort((a,b)=>a.d.localeCompare(b.d)||(a.o?-1:1));
+    {const gr=gymRow();if(gr&&st.filter!=='game'&&gr.d>=today)rows.push(gr);rows.sort((a,b)=>a.d.localeCompare(b.d))}
     let mo='';rows.forEach(r=>{const m=pd(r.d).getMonth();if(m+'-'+pd(r.d).getFullYear()!==mo){mo=m+'-'+pd(r.d).getFullYear();h+=`<div class="h">${MONTHS[m]}</div>`}h+=r.h});
     if(past.length)h+=`<button class="chip" id="pastT" style="margin:14px 0 8px">${st.past?'Hide':'Show'} past (${past.length})</button>`+(st.past?past.map(evRow).join(''):'')}
   h+=`<div style="margin-top:14px"><button class="btn alt" id="ics">📅 Add the whole season to my calendar</button></div>`;
@@ -193,6 +196,7 @@ function guideHtml(){const g=GUIDE[K];if(!g)return '';const offs=offList().filte
    <div class="gi"><span>👕</span><div><b>Jerseys</b>Reversible. The <b>home</b> team wears the light side (${esc(TM.light||'light')}), the <b>away</b> team wears the dark side (${esc(TM.dark||'dark')}). Each game on the Schedule tab tells you which side. Undershirts are optional and the whole team should match — white, or the jersey color; home games must match the light side.</div></div>
    <div class="gi"><span>📍</span><div><b>Courts</b>Games are at different gyms and courts every week — check the Schedule for the gym and court number.</div></div>
    ${first?`<div class="gi"><span>📅</span><div><b>Key dates</b>${ev.length} games posted so far: ${longDate(first.date)} through ${longDate(last.date)}.${offs.length?' Off: '+offs.map(o=>esc(o.label)+' ('+(o.from===o.to?shortD(o.from):shortD(o.from)+'–'+shortD(o.to))+')').join(', ')+'.':''} New games show up here as soon as the league posts them.</div></div>`:''}
+   ${(st.feed||{}).gymThru?`<div class="gi"><span>🏟</span><div><b>Practice gym</b>MVYB awards indoor practice space one month at a time through a lottery, so practices are set through ${longDate(st.feed.gymThru)}. The next month’s times show up on the Schedule as soon as the league assigns them — watch for the alert.</div></div>`:''}
    <div class="gi"><span>✅</span><div><b>Practice counts</b>One practice a week is required to be eligible for the game. MVYB allows at most 3 team activities a week (practices + games).</div></div>
    <div class="gi"><span>⏱</span><div><b>Game format</b>${esc(g.fmt)}</div></div>
    <div class="gi"><span>🔁</span><div><b>Playing time</b>${esc(g.time)} Arriving after the 1st quarter without telling the coach can mean less time.</div></div>
