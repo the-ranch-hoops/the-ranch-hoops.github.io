@@ -10,8 +10,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796766894"></script>
-<script src="../app/fb.js?v=1796766894"></script>
+<script src="../app/firebase-config.js?v=1796767440"></script>
+<script src="../app/fb.js?v=1796767440"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -1219,11 +1219,12 @@ function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date(
   const dates=ev.map(e=>e.date).sort();const last=dates.length?pd(dates[dates.length-1]):new Date(today.getTime()+120*864e5);
   const from=new Date(today.getTime()-28*864e5),to=new Date(Math.max(last.getTime()+14*864e5,today.getTime()+42*864e5));
   for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){const date=ymd(d);
+    const offs=((TINFO[k]||{}).off||[]);if(offs.some(o=>date>=o.from&&date<=o.to&&o.scope!=='games'))continue;
     slots().forEach(sl=>{if(sl.team!==k||sl.dow!==d.getDay())return;const id=prId(k,date,sl.start);if(S.prs[id])return;ev.push({id:'p_'+id,type:'practice',date,start:sl.start,end:sl.end,loc:sl.loc||''})})}
   Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date)return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
   ev.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   const sl=slots().filter(s=>s.team===k).map(s=>({day:DOWN[s.dow],start:s.start,end:s.end,loc:s.loc}));
-  return {events:ev,slots:sl,coach:kit.coach||t.coach,info:(TINFO[k]||{}).info||''}}
+  return {events:ev,slots:sl,coach:kit.coach||t.coach,info:(TINFO[k]||{}).info||'',off:((TINFO[k]||{}).off||[]),arrive:((TINFO[k]||{}).arrive||'')}}
 function rosterFor(k){return {players:(st(k).roster||[]).filter(p=>p.n).map(p=>({n:p.n,num:p.num||''})).sort((a,b)=>(+a.num||99)-(+b.num||99))}}
 function seasonFor(k){const rec=myRecord(k),dv=divOf(k),doc=S.stand[dv.replace('/','')]||{};
   return {rec,div:TEAMS[k].div,updated:doc.asOf||'',
@@ -1306,6 +1307,13 @@ function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div c
    <div class="panel"><h2>Team info for parents <span class="r">shows on their Team tab</span></h2>
      <textarea class="big" id="paInfo" placeholder="Snack schedule, what to bring, uniform care, how to reach the coaches…">${esc((TINFO[k]||{}).info||'')}</textarea>
      <div class="btnrow"><button class="mic" data-mic="paInfo">🎙 Dictate</button><button class="btn sm" id="paInfoS">Save</button><span class="small" id="paInfoM"></span></div>
+     <h3 class="pbg">Arrival before games</h3>
+     <div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="paArr" style="max-width:220px"><option value="">Don’t show</option>${[10,15,20,25,30,45].map(n=>`<option value="${n}" ${String((TINFO[k]||{}).arrive)===String(n)?'selected':''}>${n} minutes early</option>`).join('')}</select><span class="small">Shows as “Arrive by 4:45 PM” on every game.</span></div>
+     <h3 class="pbg">Weeks off</h3><p class="small">No practice (or no games) for these dates. Parents see them shaded on their calendar.</p>
+     <div id="paOff">${((TINFO[k]||{}).off||[]).map((o,i)=>`<div class="mrow"><div><b>${esc(o.label||'Off')}</b> <span class="small">${fmtD(o.from)} – ${fmtD(o.to)} · ${o.scope==='practice'?'no practice':o.scope==='games'?'no games':'no practice or games'}</span></div><button class="btn ghost sm" data-offx="${i}">Remove</button></div>`).join('')||'<p class="small">None set.</p>'}</div>
+     <div class="fields" style="margin-top:8px"><div class="f w2"><label for="paOffL">What it is</label><input id="paOffL" placeholder="Holiday break"></div><div class="f"><label for="paOffF">From</label><input type="date" id="paOffF"></div><div class="f"><label for="paOffT">To</label><input type="date" id="paOffT"></div>
+      <div class="f w2"><label for="paOffS">Applies to</label><select id="paOffS"><option value="practice">No practice</option><option value="all">No practice or games</option><option value="games">No games</option></select></div></div>
+     <div class="btnrow"><button class="btn sm" id="paOffAdd">Add week off</button><label class="ck"><input type="checkbox" id="paOffAll"> All three teams</label><span class="small" id="paOffM"></span></div>
      <h3 class="pbg">Move data from the old Claude Hub</h3><p class="small">One time only: pick the <b>hub-export.json</b> file Claude gave you.</p>
      <label class="btn ghost sm" style="cursor:pointer;display:inline-flex">Import hub-export.json<input type="file" id="paImp" accept="application/json,.json" hidden></label><span class="small" id="paImpM"></span>
    </div></div>`;
@@ -1329,6 +1337,11 @@ function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div c
     for(const f of (p.files||[]))for(const id of [...(f.pages||[]),f.thumb,f.pdf].filter(Boolean))await db.doc(`teams/${k}/files/${id}`).delete().catch(()=>{});await db.doc(`teams/${k}/posts/${p.id}`).delete()});
   $('paInfoS').onclick=async()=>{TINFO[k]=Object.assign({},TINFO[k],{info:$('paInfo').value});await db.doc(`teams/${k}`).set(TINFO[k]);$('paInfoM').textContent=' Saved';schedulePublish()};
   $('paImp').onchange=e=>importHub(e.target.files[0]);
+  const saveT=async(kk,patch)=>{TINFO[kk]=Object.assign({},TINFO[kk],patch);await db.doc(`teams/${kk}`).set(TINFO[kk]);schedulePublish()};
+  $('paArr').onchange=e=>saveT(k,{arrive:e.target.value});
+  document.querySelectorAll('[data-offx]').forEach(b=>b.onclick=async()=>{const L=((TINFO[k]||{}).off||[]).slice();L.splice(+b.dataset.offx,1);await saveT(k,{off:L});renderParents()});
+  $('paOffAdd').onclick=async()=>{const f=$('paOffF').value,t=$('paOffT').value||f,l=$('paOffL').value.trim()||'Week off',sc=$('paOffS').value;if(!f){$('paOffM').textContent=' Pick a start date.';return}
+    for(const kk of ($('paOffAll').checked?ORDER:[k])){const L=((TINFO[kk]||{}).off||[]).concat({from:f<=t?f:t,to:f<=t?t:f,label:l,scope:sc}).sort((a,b)=>a.from.localeCompare(b.from));await saveT(kk,{off:L})}renderParents()};
   wireMics($('paBody'))}
 
 /* attachments: photos shrink to phone size; PDFs become page pictures (and keep the PDF if it’s small) */
