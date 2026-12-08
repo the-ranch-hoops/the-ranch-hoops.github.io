@@ -10,8 +10,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796766638"></script>
-<script src="../app/fb.js?v=1796766638"></script>
+<script src="../app/firebase-config.js?v=1796766894"></script>
+<script src="../app/fb.js?v=1796766894"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -116,6 +116,7 @@ table.rot input.nmi:focus{border-color:var(--line)}
 .pbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#c0392b;color:#fff;font-size:11px;line-height:18px;text-align:center}
 #pubBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:80;background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:min(560px,92vw)}
 label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--ink)!important;cursor:pointer}label.ck input{width:auto!important;min-height:0!important;margin:0}
+.hubout{margin-left:10px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;align-self:center}.hubout:hover{background:rgba(255,255,255,.1)}
 .chip .x{border:0;background:none;color:inherit;font-weight:800;margin-left:4px;padding:0}
 .dgov{position:fixed;inset:0;background:rgba(10,12,16,.62);z-index:50;overflow:auto;padding:16px;display:flex;align-items:flex-start;justify-content:center}
 .dgbox{background:var(--card);color:var(--ink);border-radius:16px;max-width:760px;width:100%;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);margin:auto 0}
@@ -319,7 +320,7 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 <div class="top">
   <img class="lg" src="" id="mvybLogo" alt="">
   <div><h1 class="d">COACHES' HUB</h1><div class="who" id="who">Buffaloes · Nuggets · Lakers — MVYB Winter 2026-27</div></div>
-  <div class="nav" id="nav"><button data-v="game">Game day</button><button data-v="practice">Practice</button><button data-v="notes">Work-on notes</button><button data-v="playbook">Playbook</button><button data-v="parents">Parents</button><button data-v="season">Season</button><button data-v="drills">Drill library</button></div>
+  <div class="nav" id="nav"><button data-v="game">Game day</button><button data-v="practice">Practice</button><button data-v="notes">Work-on notes</button><button data-v="playbook">Playbook</button><button data-v="parents">Parents</button><button data-v="season">Season</button><button data-v="drills">Drill library</button></div><button id="hubOut" class="hubout" hidden>Sign out</button>
 </div>
 <div class="teams" id="teamTabs"></div>
 <div class="wrap">
@@ -1200,7 +1201,7 @@ function coachGate(){return new Promise(resolve=>{
       ov.querySelector('#cgNew').onclick=async()=>{const e=ov.querySelector('#cgE').value,p=ov.querySelector('#cgP').value;const m=ov.querySelector('#cgM');if(!e||p.length<6){m.textContent='Type your email and a new password (6+ characters) first.';return}
         try{const r=await FB.coachPassword(e,p);m.textContent=r==='reset'?`That email already has an account (from Google). We emailed ${e} a link — open it, set your password, then sign in here.`:`Almost done — we emailed ${e} a link to confirm it’s you. Tap it, then come back and reload.`}catch(x){m.textContent=FB.errText(x)}};
       ov.querySelector('#cgR').onclick=async()=>{const e=ov.querySelector('#cgE').value;if(!e){ov.querySelector('#cgM').textContent='Type your email first.';return}try{await FB.reset(e);ov.querySelector('#cgM').textContent='Reset link sent — check your email.'}catch(x){ov.querySelector('#cgM').textContent=FB.errText(x)}}}
-    ov.querySelector('#cgM').textContent=m||''};
+    pwToggles(ov);ov.querySelector('#cgM').textContent=m||''};
   FB.auth.onAuthStateChanged(async u=>{if(!u)return show();
     if(!u.emailVerified){await u.reload().catch(()=>{});if(!FB.auth.currentUser.emailVerified){show(`Check ${u.email} for a link to confirm your email, tap it, then come back and reload this page. `);const r=document.createElement('button');r.className='cglink';r.textContent='Send the link again';r.onclick=()=>u.sendEmailVerification().then(()=>{r.textContent='Sent ✔'}).catch(()=>{});ov.querySelector('#cgM').appendChild(r);const o=document.createElement('button');o.className='cglink';o.textContent='Sign out';o.onclick=()=>FB.auth.signOut();ov.querySelector('#cgM').appendChild(o);return}}
     try{await FB.fs.doc('config/slots').get();ov.remove();css.remove();resolve(u)}
@@ -1384,7 +1385,7 @@ async function boot(){
   if(!FB.ready){syncMsg('Setup isn’t finished — the Firebase settings are missing.');return}
   dl=DLSHIM;dict=DICTSHIM;
   user=await coachGate();me=user.uid;db=COACHDB;
-  syncMsg('');loadScout();watchPending();
+  syncMsg('');loadScout();watchPending();{const b=document.getElementById('hubOut');b.hidden=false;b.title='Signed in as '+(user.email||'');b.onclick=async()=>{await FB.auth.signOut();location.reload()}}
   ORDER.forEach(k=>db.doc('kit/'+k).onSnapshot(s=>{if(!s.exists){if(S.t[k]&&!S.t[k].sample)save(k);return}if(s.metadata&&s.metadata.hasPendingWrites)return;if(Date.now()-(lastLocal[k]||0)<2500)return;S.t[k]=JSON.parse(JSON.stringify(s.data()));ls('kit.'+k,S.t[k]);if(k===cur&&view==='game'){renderGame();renderRot();preview()}},e=>syncMsg('Shared copy unavailable ('+e.code+').')));
   db.collection('notes').onSnapshot(q=>{S.notes=q.docs.map(d=>Object.assign({id:d.id},JSON.parse(JSON.stringify(d.data()))));ls('notes',S.notes);if(view==='notes')renderNotes();if(view==='practice')renderPlan()},()=>{});
   db.collection('practices').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=Object.assign({id:d.id},JSON.parse(JSON.stringify(d.data()))));S.prs=o;ls('prs',o);if(view==='practice')renderPractice()},()=>{});
