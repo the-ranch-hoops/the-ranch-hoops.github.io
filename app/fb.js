@@ -75,6 +75,9 @@
 })();
 
 /* small shared helpers */
+// Red number on the home-screen icon. Also saved where the service worker can see it, so pushes add on top of the true count.
+function setIconBadge(n){n=Math.max(0,n|0);try{if('setAppBadge' in navigator){n?navigator.setAppBadge(n).catch(()=>{}):navigator.clearAppBadge().catch(()=>{})}}catch(e){}
+  try{caches.open('mvyb-badge').then(c=>c.put(new URL('badge-n',location.href).href,new Response(String(n)))).catch(()=>{})}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true}
 function pwToggles(root){(root||document).querySelectorAll('input[type=password]:not([data-pw])').forEach(i=>{i.dataset.pw='1';const w=document.createElement('div');w.style.cssText='position:relative';i.parentNode.insertBefore(w,i);w.appendChild(i);i.style.paddingRight='70px';

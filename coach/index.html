@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796773735"></script>
-<script src="../app/fb.js?v=1796773735"></script>
+<script src="../app/firebase-config.js?v=1796792986"></script>
+<script src="../app/fb.js?v=1796792986"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -125,6 +125,8 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 .alertbox .ak{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--golddk)}.alertbox h3{margin:4px 0 12px;font-size:20px}
 .aitem{margin-bottom:10px}.aitem .at{display:flex;align-items:center;gap:8px;margin-bottom:4px}.aitem img{width:26px;height:26px;object-fit:contain}.aitem textarea{width:100%;font-size:15px}
 .abtns{display:flex;flex-direction:column;gap:8px}.abtns .btn{width:100%;justify-content:center;min-height:46px;font-size:16px}
+/*pend*/.pendnote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:75;border:0;border-radius:14px;background:#c0392b;color:#fff;padding:10px 16px;font:inherit;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100% - 24px);text-align:left;cursor:pointer;line-height:1.3}.pendnote span{display:block;font-size:12px;opacity:.9}
+@media (max-width:760px){.pendnote{bottom:calc(72px + env(safe-area-inset-bottom))}}
 /*hbar*/.hbar{display:none}
 @media (max-width:760px){.hbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--card);border-top:1px solid var(--line);justify-content:space-around;padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px))}
  .hbar button{flex:1;border:0;background:none;color:var(--mute);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;position:relative}
@@ -1357,7 +1359,16 @@ async function syncDirectory(k,members){const me=FB.auth.currentUser;if(!me)retu
   for(const [u,v] of Object.entries(want)){const c=cur[u];if(!c||c.name!==v.name||JSON.stringify(c.players||[])!==JSON.stringify(v.players)||!!c.coach!==v.coach){try{await db.doc(`teams/${k}/directory/${u}`).set(Object.assign({},c||{},v))}catch(e){}}}
   for(const u of Object.keys(cur)){if(!want[u]&&!cur[u].coach&&members.some(m=>m.id===u&&m.status!=='ok')){try{await db.doc(`teams/${k}/directory/${u}`).delete()}catch(e){}}}}
 function watchPending(){ORDER.forEach(k=>db.collection(`teams/${k}/members`).onSnapshot(q=>{const L=q.docs.map(d=>Object.assign({id:d.id},d.data()));const key=JSON.stringify(L.map(m=>[m.id,m.status,m.name,m.players]));if(DIRSEEN[k]!==key){DIRSEEN[k]=key;syncDirectory(k,L)}},()=>{}));ORDER.forEach(k=>db.doc(`teams/${k}`).onSnapshot(s=>{TINFO[k]=s.exists?s.data():{};schedulePublish()},()=>{}));ORDER.forEach(k=>db.collection(`teams/${k}/members`).where('status','==','pending').onSnapshot(q=>{PENDING[k]=q.size;badgeParents()},()=>{}))}
-function badgeParents(){const b=document.querySelector('#nav [data-v="parents"]');if(!b)return;const n=Object.values(PENDING).reduce((a,x)=>a+x,0);b.innerHTML='Parents'+(n?` <span class="pbadge">${n}</span>`:'')}
+function badgeParents(){const n=Object.values(PENDING).reduce((a,x)=>a+x,0);
+  const b=document.querySelector('#nav [data-v="parents"]');if(b)b.innerHTML='Parents'+(n?` <span class="pbadge">${n}</span>`:'');
+  const h=document.querySelector('[data-hv="parents"]');if(h)h.innerHTML=HICON.parents+'<span>Parents</span>'+(n?` <span class="pbadge">${n}</span>`:'');
+  let w=document.getElementById('pendNote');
+  if(n&&view!=='parents'){const who=ORDER.filter(k=>PENDING[k]).map(k=>`${PENDING[k]} ${TEAMS[k].short}`).join(' · ');
+    if(!w){w=document.createElement('button');w.id='pendNote';w.className='pendnote';document.body.appendChild(w);w.onclick=()=>{const k=ORDER.find(x=>PENDING[x]);if(k){cur=k;ls('cur',cur)}view='parents';ls('view',view);renderAll();window.scrollTo(0,0)}}
+    w.innerHTML=`👋 <b>${n} ${n===1?'family is':'families are'} waiting to join</b> <span>${esc(who)} · Review ›</span>`}
+  else if(w)w.remove();
+  hubAppBadge()}
+function hubAppBadge(){const n=Object.values(PENDING).reduce((a,x)=>a+x,0)+(typeof hcUnread==='function'?hcUnread():0);setIconBadge(n)}
 let PDRAFT={kind:'team',title:'',body:'',teams:null,pinned:false,notify:true,files:[]};
 function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div class="panel">Sign in first.</div>';return}subParents(k);
   const url=SITE_BASE+TPATH[k]+'/';const M=PZ.members,pend=M.filter(m=>m.status==='pending'),ok=M.filter(m=>m.status==='ok');
@@ -1477,7 +1488,7 @@ function hcThreads(){const L=[];ORDER.forEach(k=>{const c=HC.chat[k]||[];const l
   ORDER.forEach(k=>(HC.cdm[k]||[]).forEach(t=>{const l=t.last||{};L.push({key:'c:'+k+':'+t.id,k,kind:'coach',fam:t.id,title:hcName(k,t.id),team:TEAMS[k].short,sub:l.text?(l.uid===me?'You: ':'')+l.text:'',at:l.at||0,un:!!(l.at&&l.uid!==me&&l.at>((t.readCoach||{})[me]||0))})}));
   return L}
 function hcUnread(){return hcThreads().filter(t=>t.un).length}
-function hcBadge(){const n=hcUnread();document.querySelectorAll('[data-v="chat"],[data-hv="chat"]').forEach(b=>{const lab=b.dataset.hv?'<span>Chat</span>':'Chat';b.innerHTML=(b.dataset.hv?HICON.chat:'')+lab+(n?` <span class="pbadge">${n}</span>`:'')})}
+function hcBadge(){const n=hcUnread();document.querySelectorAll('[data-v="chat"],[data-hv="chat"]').forEach(b=>{const lab=b.dataset.hv?'<span>Chat</span>':'Chat';b.innerHTML=(b.dataset.hv?HICON.chat:'')+lab+(n?` <span class="pbadge">${n}</span>`:'')});if(typeof hubAppBadge==='function')hubAppBadge()}
 function renderHubChat(){hcStart();$('hcBody').innerHTML=`<div class="hcw"><div class="hcl" id="hcList"></div><div class="hcm" id="hcMain"></div></div>`;hcDraw(true)}
 function hcOpen(key){HC.sel=key;HC.msgs=[];if(HC.moff){HC.moff();HC.moff=null}
   const [kind,k,fam]=key.split(':');
@@ -1568,7 +1579,7 @@ async function boot(){
   if(!FB.ready){syncMsg('Setup isn’t finished — the Firebase settings are missing.');return}
   dl=DLSHIM;dict=DICTSHIM;
   user=await coachGate();me=user.uid;db=COACHDB;
-  syncMsg('');loadScout();watchPending();hbarInit();hcStart();{const _ra=renderAll;renderAll=function(){_ra();hbarSync();hcBadge()}}{const pv=document.getElementById('hubParent');pv.hidden=false;const setPv=()=>{pv.href='../'+TPATH[cur]+'/';pv.textContent='👀 '+TEAMS[cur].short+' parent view'};setPv();setInterval(setPv,1000);const b=document.getElementById('hubOut');b.hidden=false;b.title='Signed in as '+(user.email||'');b.onclick=async()=>{await FB.auth.signOut();location.reload()}}
+  syncMsg('');loadScout();watchPending();hbarInit();hcStart();{const _ra=renderAll;renderAll=function(){_ra();hbarSync();hcBadge();badgeParents()}}{const pv=document.getElementById('hubParent');pv.hidden=false;const setPv=()=>{pv.href='../'+TPATH[cur]+'/';pv.textContent='👀 '+TEAMS[cur].short+' parent view'};setPv();setInterval(setPv,1000);const b=document.getElementById('hubOut');b.hidden=false;b.title='Signed in as '+(user.email||'');b.onclick=async()=>{await FB.auth.signOut();location.reload()}}
   ORDER.forEach(k=>db.doc('kit/'+k).onSnapshot(s=>{if(!s.exists){if(S.t[k]&&!S.t[k].sample)save(k);return}if(s.metadata&&s.metadata.hasPendingWrites)return;if(Date.now()-(lastLocal[k]||0)<2500)return;S.t[k]=JSON.parse(JSON.stringify(s.data()));ls('kit.'+k,S.t[k]);if(k===cur&&view==='game'){renderGame();renderRot();preview()}},e=>syncMsg('Shared copy unavailable ('+e.code+').')));
   db.collection('notes').onSnapshot(q=>{S.notes=q.docs.map(d=>Object.assign({id:d.id},JSON.parse(JSON.stringify(d.data()))));ls('notes',S.notes);if(view==='notes')renderNotes();if(view==='practice')renderPlan()},()=>{});
   db.collection('practices').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=Object.assign({id:d.id},JSON.parse(JSON.stringify(d.data()))));S.prs=o;ls('prs',o);if(view==='practice')renderPractice()},()=>{});

@@ -17,7 +17,7 @@ function unreadCount(){const uid=st.user&&st.user.uid;if(!uid)return 0;let n=0;
   if(CH.group.some(m=>m.at>CH.seenG&&m.uid!==uid))n++;
   CH.threads.forEach(t=>{const l=t.last||{};if(l.at&&l.uid!==uid&&l.at>((t.read||{})[uid]||0))n++});
   const c=CH.cthr&&CH.cthr.last;if(c&&c.uid!==uid&&c.at>(CH.cthr.readFam||0))n++;return n}
-function chatBadge(){const b=document.querySelector('[data-tab="chat"] span');if(b)b.innerHTML='Chat'+(unreadCount()&&st.view!=='chat'?'<i class="badge"></i>':'')}
+function chatBadge(){const b=document.querySelector('[data-tab="chat"] span');if(b)b.innerHTML='Chat'+(unreadCount()&&st.view!=='chat'?'<i class="badge"></i>':'');if(typeof appBadge==='function')appBadge()}
 function vChat(){chatStart();
   $('main').innerHTML=`<div class="chips" style="margin-top:0"><button class="chip ${CH.mode==='group'?'on':''}" data-cm2="group">👥 Team chat</button><button class="chip ${CH.mode!=='group'?'on':''}" data-cm2="dm">✉️ Private messages${CH.threads.some(t=>{const l=t.last||{};return l.at&&l.uid!==st.user.uid&&l.at>((t.read||{})[st.user.uid]||0)})?' <i class="badge"></i>':''}</button></div><div id="chatBody"></div>`;
   document.querySelectorAll('[data-cm2]').forEach(b=>b.onclick=()=>{CH.mode=b.dataset.cm2;localStorage.setItem('cm.'+K,CH.mode);if(CH.toff){CH.toff();CH.toff=null}CH.thread=null;vChat()});

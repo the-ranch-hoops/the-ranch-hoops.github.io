@@ -25,8 +25,12 @@ function applyTheme(){const r=document.documentElement.style;r.setProperty('--c1
 function header(){const rec=st.season&&st.season.rec;const r=rec&&(rec.w+rec.l+rec.t)?`${rec.w}-${rec.l}${rec.t?'-'+rec.t:''}`:'';
   return `<header class="top"><img src="logo.png" alt=""><div class="tt"><div class="nm disp"><span class="skw">${esc(TM.short)}</span></div><div class="sub">${esc(TM.label)}</div></div>${r?`<div class="rec">Record<b>${r}</b></div>`:''}<button class="rf" id="rf" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></header><div class="stripe"></div>`}
 function wireRefresh(){const b=document.getElementById('rf');if(b)b.onclick=()=>{b.classList.add('spin');setTimeout(()=>location.reload(),250)}}
-function tabsBar(){const unread=st.posts.some(p=>(p.at||0)>st.seenPosts);
-  return `<nav class="tabs">${TABS.map(([k,n])=>`<button data-tab="${k}" class="${st.view===k?'on':''}" aria-label="${n}">${ICON[k]}<span>${n}${k==='news'&&unread&&st.view!=='news'?'<i class="badge"></i>':''}${k==='chat'&&typeof unreadCount==='function'&&unreadCount()&&st.view!=='chat'?'<i class="badge"></i>':''}</span></button>`).join('')}</nav>`}
+function schedSig(){const E=(st.feed&&st.feed.events)||[];if(!st.feed)return null;return E.map(e=>[e.id,e.date,e.start,e.end,e.loc,e.gym,e.court,e.cancelled?1:0].join('|')).sort().join(';')}
+function schedNew(){const g=schedSig();if(g==null)return false;const k='ss.'+K,v=localStorage.getItem(k);if(v==null){localStorage.setItem(k,g);return false}return v!==g}
+function newsCount(){return st.posts.filter(p=>(p.at||0)>st.seenPosts).length}
+function appBadge(){setIconBadge(newsCount()+(typeof unreadCount==='function'?unreadCount():0)+(schedNew()?1:0))}
+function tabsBar(){const unread=st.posts.some(p=>(p.at||0)>st.seenPosts);if(st.view==='sched'&&schedSig()!=null)localStorage.setItem('ss.'+K,schedSig());const sn=schedNew();
+  return `<nav class="tabs">${TABS.map(([k,n])=>`<button data-tab="${k}" class="${st.view===k?'on':''}" aria-label="${n}">${ICON[k]}<span>${n}${k==='sched'&&sn&&st.view!=='sched'?'<i class="badge"></i>':''}${k==='news'&&unread&&st.view!=='news'?'<i class="badge"></i>':''}${k==='chat'&&typeof unreadCount==='function'&&unreadCount()&&st.view!=='chat'?'<i class="badge"></i>':''}</span></button>`).join('')}</nav>`}
 
 /* ---------------- boot & auth ---------------- */
 async function boot(){applyTheme();
@@ -94,7 +98,7 @@ function render(){if(!st.member||st.member.status!=='ok')return;
   document.body.innerHTML='<div class="hdr">'+header()+(st.member.coach?`<div class="cbar">👀 Parent view — exactly what families see <a href="../coach/">Back to Hub</a></div>`:'')+'</div>'+`<main id="main"></main>`+tabsBar();wireRefresh();if(keep)document.body.appendChild(keep);
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.view=b.dataset.tab;localStorage.setItem('tv.'+K,st.view);render();window.scrollTo(0,0)});
   ({sched:vSched,news:vNews,chat:vChat,team:vTeam,stand:vStand,me:vMe})[st.view]();
-  if(st.lastView===st.view)window.scrollTo(0,y);st.lastView=st.view}
+  if(st.lastView===st.view)window.scrollTo(0,y);st.lastView=st.view;appBadge()}
 
 function events(){return ((st.feed&&st.feed.events)||[]).slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))}
 function myPlayers(){return (st.member&&st.member.players)||[]}

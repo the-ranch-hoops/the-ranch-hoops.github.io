@@ -13,7 +13,7 @@ function hcThreads(){const L=[];ORDER.forEach(k=>{const c=HC.chat[k]||[];const l
   ORDER.forEach(k=>(HC.cdm[k]||[]).forEach(t=>{const l=t.last||{};L.push({key:'c:'+k+':'+t.id,k,kind:'coach',fam:t.id,title:hcName(k,t.id),team:TEAMS[k].short,sub:l.text?(l.uid===me?'You: ':'')+l.text:'',at:l.at||0,un:!!(l.at&&l.uid!==me&&l.at>((t.readCoach||{})[me]||0))})}));
   return L}
 function hcUnread(){return hcThreads().filter(t=>t.un).length}
-function hcBadge(){const n=hcUnread();document.querySelectorAll('[data-v="chat"],[data-hv="chat"]').forEach(b=>{const lab=b.dataset.hv?'<span>Chat</span>':'Chat';b.innerHTML=(b.dataset.hv?HICON.chat:'')+lab+(n?` <span class="pbadge">${n}</span>`:'')})}
+function hcBadge(){const n=hcUnread();document.querySelectorAll('[data-v="chat"],[data-hv="chat"]').forEach(b=>{const lab=b.dataset.hv?'<span>Chat</span>':'Chat';b.innerHTML=(b.dataset.hv?HICON.chat:'')+lab+(n?` <span class="pbadge">${n}</span>`:'')});if(typeof hubAppBadge==='function')hubAppBadge()}
 function renderHubChat(){hcStart();$('hcBody').innerHTML=`<div class="hcw"><div class="hcl" id="hcList"></div><div class="hcm" id="hcMain"></div></div>`;hcDraw(true)}
 function hcOpen(key){HC.sel=key;HC.msgs=[];if(HC.moff){HC.moff();HC.moff=null}
   const [kind,k,fam]=key.split(':');

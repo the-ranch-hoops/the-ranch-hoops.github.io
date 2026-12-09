@@ -126,7 +126,16 @@ async function syncDirectory(k,members){const me=FB.auth.currentUser;if(!me)retu
   for(const [u,v] of Object.entries(want)){const c=cur[u];if(!c||c.name!==v.name||JSON.stringify(c.players||[])!==JSON.stringify(v.players)||!!c.coach!==v.coach){try{await db.doc(`teams/${k}/directory/${u}`).set(Object.assign({},c||{},v))}catch(e){}}}
   for(const u of Object.keys(cur)){if(!want[u]&&!cur[u].coach&&members.some(m=>m.id===u&&m.status!=='ok')){try{await db.doc(`teams/${k}/directory/${u}`).delete()}catch(e){}}}}
 function watchPending(){ORDER.forEach(k=>db.collection(`teams/${k}/members`).onSnapshot(q=>{const L=q.docs.map(d=>Object.assign({id:d.id},d.data()));const key=JSON.stringify(L.map(m=>[m.id,m.status,m.name,m.players]));if(DIRSEEN[k]!==key){DIRSEEN[k]=key;syncDirectory(k,L)}},()=>{}));ORDER.forEach(k=>db.doc(`teams/${k}`).onSnapshot(s=>{TINFO[k]=s.exists?s.data():{};schedulePublish()},()=>{}));ORDER.forEach(k=>db.collection(`teams/${k}/members`).where('status','==','pending').onSnapshot(q=>{PENDING[k]=q.size;badgeParents()},()=>{}))}
-function badgeParents(){const b=document.querySelector('#nav [data-v="parents"]');if(!b)return;const n=Object.values(PENDING).reduce((a,x)=>a+x,0);b.innerHTML='Parents'+(n?` <span class="pbadge">${n}</span>`:'')}
+function badgeParents(){const n=Object.values(PENDING).reduce((a,x)=>a+x,0);
+  const b=document.querySelector('#nav [data-v="parents"]');if(b)b.innerHTML='Parents'+(n?` <span class="pbadge">${n}</span>`:'');
+  const h=document.querySelector('[data-hv="parents"]');if(h)h.innerHTML=HICON.parents+'<span>Parents</span>'+(n?` <span class="pbadge">${n}</span>`:'');
+  let w=document.getElementById('pendNote');
+  if(n&&view!=='parents'){const who=ORDER.filter(k=>PENDING[k]).map(k=>`${PENDING[k]} ${TEAMS[k].short}`).join(' · ');
+    if(!w){w=document.createElement('button');w.id='pendNote';w.className='pendnote';document.body.appendChild(w);w.onclick=()=>{const k=ORDER.find(x=>PENDING[x]);if(k){cur=k;ls('cur',cur)}view='parents';ls('view',view);renderAll();window.scrollTo(0,0)}}
+    w.innerHTML=`👋 <b>${n} ${n===1?'family is':'families are'} waiting to join</b> <span>${esc(who)} · Review ›</span>`}
+  else if(w)w.remove();
+  hubAppBadge()}
+function hubAppBadge(){const n=Object.values(PENDING).reduce((a,x)=>a+x,0)+(typeof hcUnread==='function'?hcUnread():0);setIconBadge(n)}
 let PDRAFT={kind:'team',title:'',body:'',teams:null,pinned:false,notify:true,files:[]};
 function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div class="panel">Sign in first.</div>';return}subParents(k);
   const url=SITE_BASE+TPATH[k]+'/';const M=PZ.members,pend=M.filter(m=>m.status==='pending'),ok=M.filter(m=>m.status==='ok');

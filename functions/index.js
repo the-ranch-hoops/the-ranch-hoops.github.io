@@ -1,7 +1,7 @@
 /* MVYB Hoops push alerts.
    - A coach posts to a team with "Send a phone alert" checked -> every approved family on that team gets it.
    - Every morning at 8:00 Pacific: a reminder for each team that has a game or practice that day. */
-const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const admin = require('firebase-admin');
 admin.initializeApp();
@@ -11,6 +11,7 @@ const SITE = 'https://the-ranch-hoops.github.io/';
 const PATH = { buf: 'buffs', nug: 'nuggets', lal: 'lakers' };
 const SHORT = { buf: 'Buffaloes', nug: 'Nuggets', lal: 'Lakers' };
 const REGION = 'us-west2';
+const COACH_EMAILS = ['niko.sirios@gmail.com', 'adamalfaro7@gmail.com'];
 
 async function sendTeam(t, title, body, tag, opts) {
   opts = opts || {};
@@ -22,14 +23,14 @@ async function sendTeam(t, title, body, tag, opts) {
   const owner = {}, tokens = [];
   tokSnap.docs.forEach(d => { if (!ok.has(d.id) && !(opts.allow || []).includes(d.id)) return; if (opts.only && !opts.only.includes(d.id)) return; if (opts.skip && opts.skip === d.id) return; (d.data().tokens || []).forEach(x => { tokens.push(x); owner[x] = d.id; }); });
   if (!tokens.length) return 0;
-  const link = SITE + PATH[t] + '/';
+  const link = opts.link || (SITE + PATH[t] + '/');
   let sent = 0;
   for (let i = 0; i < tokens.length; i += 500) {
     const batch = tokens.slice(i, i + 500);
     const res = await admin.messaging().sendEachForMulticast({
       tokens: batch,
       webpush: {
-        notification: { title, body, icon: link + 'icon-192.png', badge: link + 'icon-192.png', tag: tag || undefined },
+        notification: { title, body, icon: SITE + PATH[t] + '/icon-192.png', badge: SITE + PATH[t] + '/icon-192.png', tag: tag || undefined },
         fcmOptions: { link }
       }
     });
@@ -102,4 +103,23 @@ exports.onCoachMsg = onDocumentCreated({ document: 'teams/{t}/coachdm/{fam}/msgs
   } else {
     await sendTeam(t, `${SHORT[t]} coaches`, String(m.text || '').slice(0, 160), 'cdm-' + fam, { only: [fam], allow: [fam] });
   }
+});
+
+let coachUids = null;
+async function coaches() {
+  if (coachUids) return coachUids;
+  const r = await Promise.all(COACH_EMAILS.map(e => admin.auth().getUserByEmail(e).then(u => u.uid).catch(() => null)));
+  coachUids = r.filter(Boolean); return coachUids;
+}
+
+// A family asks to join a team -> both coaches get an alert that opens the Coaches' Hub.
+exports.onJoin = onDocumentWritten({ document: 'teams/{t}/members/{uid}', region: REGION }, async (ev) => {
+  const before = ev.data.before.exists ? ev.data.before.data() : null;
+  const after = ev.data.after.exists ? ev.data.after.data() : null;
+  if (!after || after.status !== 'pending' || (before && before.status === 'pending')) return;
+  const t = ev.params.t, c = await coaches();
+  const kids = (after.players || []).map(p => String(p).split(' ')[0]).join(' & ');
+  const who = String(after.name || 'A family').trim() + (kids ? ` (${kids})` : '');
+  await sendTeam(t, `${SHORT[t]}: new request to join`, `${who} wants to join. Tap to approve.`, 'join-' + ev.params.uid,
+    { only: c, allow: c, link: SITE + 'coach/' });
 });
