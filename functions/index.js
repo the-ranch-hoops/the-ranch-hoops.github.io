@@ -55,17 +55,61 @@ exports.onPost = onDocumentCreated({ document: 'teams/{t}/posts/{id}', region: R
 
 function t12(hm) { if (!hm) return ''; let [h, m] = hm.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; }
 
-exports.gameDay = onSchedule({ schedule: '0 8 * * *', timeZone: 'America/Los_Angeles', region: REGION }, async () => {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+/* ---------- Game & practice reminders (runs every 15 minutes, Pacific time) ----------
+   Practices: 4 hours before. If that would be before 7 AM, it goes at 7 PM the night before.
+   Games:     tip before 10:30 AM      -> 7:00 PM the night before
+              tip 10:30 AM - 1:00 PM   -> 8:00 AM that morning
+              tip after 1:00 PM        -> 2 hours before the arrive-by time
+   Nothing goes out 9 PM - 7 AM. Each event gets one reminder; if its time or date changes, it gets a fresh one. */
+const TZ = 'America/Los_Angeles';
+const BALL = { buf: 'size 6 ball', nug: 'size 5 ball', lal: 'size 5 ball' };
+function ptMs(date, hm) {
+  const [y, mo, d] = date.split('-').map(Number), [h, mi] = (hm || '0:0').split(':').map(Number);
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(guess)).map(x => [x.type, x.value]));
+  const shown = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+  return guess - (shown - guess);
+}
+function prevDay(date) { const [y, m, d] = date.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d - 1)); return t.toISOString().slice(0, 10); }
+function mins(hm) { const [h, m] = (hm || '0:0').split(':').map(Number); return h * 60 + m; }
+function hm(n) { return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); }
+function sendAt(e, arrive) {
+  const tip = mins(e.start);
+  if (e.type === 'game') {
+    if (tip < 10 * 60 + 30) return { at: ptMs(prevDay(e.date), '19:00'), eve: true };
+    if (tip <= 13 * 60) return { at: ptMs(e.date, '08:00') };
+    return { at: ptMs(e.date, e.start) - (2 * 60 + (arrive || 0)) * 60000 };
+  }
+  if (tip - 240 < 7 * 60) return { at: ptMs(prevDay(e.date), '19:00'), eve: true };
+  return { at: ptMs(e.date, e.start) - 4 * 3600000 };
+}
+function quiet(ms) { const h = +new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', hour: 'numeric' }).format(new Date(ms)); return h >= 21 || h < 7; }
+
+exports.gameDay = onSchedule({ schedule: 'every 15 minutes', timeZone: TZ, region: REGION }, async () => {
+  const now = Date.now();
+  if (quiet(now)) return;
   for (const t of Object.keys(PATH)) {
     const f = await db.doc(`teams/${t}/public/feed`).get();
-    const evs = ((f.exists && f.data().events) || []).filter(e => e.date === today && !e.cancelled);
-    for (const e of evs) {
+    if (!f.exists) continue;
+    const feed = f.data(), arrive = +feed.arrive || 0;
+    for (const e of (feed.events || [])) {
+      if (e.cancelled || !e.date || !e.start) continue;
+      const start = ptMs(e.date, e.start);
+      if (start < now + 45 * 60000 || start > now + 30 * 3600000) continue; // too close to bother, or too far off
+      const { at, eve } = sendAt(e, arrive);
+      if (now < at || now - at > 12 * 3600000) continue;
+      const key = (e.id + '_' + e.date + '_' + e.start).replace(/[^A-Za-z0-9_-]/g, '');
+      const ref = db.doc(`teams/${t}/reminders/${key}`);
+      const claimed = await db.runTransaction(async tx => { const s = await tx.get(ref); if (s.exists) return false; tx.set(ref, { at: now, ev: e.id }); return true; });
+      if (!claimed) continue;
+      const when = eve || e.date !== new Date(now).toLocaleDateString('en-CA', { timeZone: TZ }) ? 'tomorrow' : 'today';
       if (e.type === 'game') {
-        await sendTeam(t, `Game day! ${e.ha === 'HOME' ? 'vs' : '@'} ${e.oppShort || e.opp}`,
-          `${t12(e.start)} at ${e.gym}${e.court ? ', Court ' + e.court : ''}. Wear ${e.jersey}.`, 'day-' + e.id);
+        const ab = arrive ? hm(mins(e.start) - arrive) : '';
+        await sendTeam(t, `${SHORT[t]} game ${when} · ${t12(e.start)} ${e.ha === 'HOME' ? 'vs' : '@'} ${e.oppShort || e.opp}`,
+          `${ab ? 'Arrive by ' + t12(ab) + ' at ' : 'At '}${e.gym}${e.court ? ', Court ' + e.court : ''}. Wear ${e.jersey || 'your game jersey'}. Bring a ${BALL[t]} and water.`, 'rem-' + key);
       } else {
-        await sendTeam(t, `${SHORT[t]} practice today`, `${t12(e.start)}${e.end ? '–' + t12(e.end) : ''} at ${e.loc}.`, 'day-' + e.id);
+        await sendTeam(t, `${SHORT[t]} practice ${when} · ${t12(e.start)}`,
+          `${t12(e.start)}${e.end ? '–' + t12(e.end) : ''} at ${e.loc || 'the usual gym'}. Bring a ${BALL[t]} and water.${e.note ? ' ' + String(e.note).slice(0, 80) : ''}`, 'rem-' + key);
       }
     }
   }
