@@ -70,7 +70,9 @@ function renderGate(msg){let mode='in';
       try{if(mode==='up'){const n=$('gN').value.trim();if(!n){$('gM').textContent='Add your name so the coach knows who you are.';return}await FB.signUpEmail(e,p,n)}else await FB.signInEmail(e,p)}catch(x){$('gM').textContent=FB.errText(x)}}};
   draw()}
 function installTip(){if(isStandalone())return '';
-  return `<div class="install" style="margin-top:22px"><b>Put it on your home screen</b><br>${isIOS()?'In Safari, tap <b>Share</b> → <b>Add to Home Screen</b>.':'In Chrome, tap <b>⋮</b> → <b>Add to Home screen</b> (or <b>Install app</b>).'} It opens like an app${isIOS()?' and can send game-day alerts':''}.</div>`}
+  const ios=isIOS();
+  return `<div class="install" style="margin-top:22px"><b>Optional: put it on your Home Screen</b><br>${ios?'It opens like an app. On iPhone, alerts only work from the Home Screen icon.':'It opens like an app.'}
+  <div style="margin-top:6px;line-height:1.5">${ios?'In <b>Safari</b>: tap <b>Share</b> (the square with the up arrow — or <b>•••</b> next to the address bar, then Share) → <b>Add to Home Screen</b> → leave <b>Open as Web App</b> on → <b>Add</b>. Then open it from the new icon and sign in once more there.':'In <b>Chrome</b>: tap <b>⋮</b> (top right) → <b>Add to Home screen</b> (or <b>Install app</b>) → <b>Install</b>.'}</div></div>`}
 
 function renderJoin(){const u=st.user;
   document.body.innerHTML=`<div class="gate"><img class="logo" src="logo.png" alt=""><h1 class="disp"><span class="skw">${esc(TM.short)}</span></h1><div class="sub">${esc(TM.label)}</div>
