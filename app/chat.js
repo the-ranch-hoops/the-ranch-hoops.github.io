@@ -4,9 +4,10 @@ function chatName(u){const d=CH.dir[u];if(!d)return 'Someone';const p=(d.players
 function tm(ms){const d=new Date(ms),now=new Date();const t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(d.toDateString()===now.toDateString())return t;return (d.getMonth()+1)+'/'+d.getDate()+' '+t}
 function threadId(a,b){return [a,b].sort().join('__')}
 /* keep my entry in the team directory so others can message me */
-async function chatDirectory(){const u=st.user,m=st.member;if(!u||!m)return;const me={name:m.name||u.displayName||u.email||'',players:m.players||[],rel:m.rel||'',coach:!!m.coach,at:Date.now()};
-  const key=JSON.stringify([me.name,me.players,me.rel,me.coach]);if(localStorage.getItem('dir.'+K+u.uid)===key)return;
-  try{await FB.db.doc(`teams/${K}/directory/${u.uid}`).set(me);localStorage.setItem('dir.'+K+u.uid,key)}catch(e){}}
+async function chatDirectory(){const u=st.user,m=st.member;if(!u||!m||m.virtual)return; // coaches are listed by the Hub, only on the teams they coach
+  const me={name:m.name||u.displayName||u.email||'',players:m.players||[],rel:m.rel||'',at:Date.now()};
+  const key=JSON.stringify([me.name,me.players,me.rel]);if(localStorage.getItem('dir2.'+K+u.uid)===key)return;
+  try{await FB.db.doc(`teams/${K}/directory/${u.uid}`).set(me,{merge:true});localStorage.setItem('dir2.'+K+u.uid,key)}catch(e){}}
 function chatStart(){if(CH.sub)return;CH.sub=true;const uid=st.user.uid;chatDirectory();
   CH.off.push(FB.db.collection(`teams/${K}/directory`).onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());CH.dir=o;chatDraw()},()=>{}));
   CH.off.push(FB.db.collection(`teams/${K}/chat`).orderBy('at','desc').limit(150).onSnapshot(q=>{CH.group=q.docs.map(d=>Object.assign({id:d.id},d.data())).reverse();chatDraw();chatBadge()},()=>{}));

@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796792986"></script>
-<script src="../app/fb.js?v=1796792986"></script>
+<script src="../app/firebase-config.js?v=1796841490"></script>
+<script src="../app/fb.js?v=1796841490"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -1352,12 +1352,17 @@ function subParents(k){if(PZ.k===k)return;PZ.off.forEach(f=>f());PZ.off=[];PZ.k=
 let PENDING={};
 // Keep each team's chat directory in step with approved families (and list the coaches), so everyone can message everyone.
 const DIRSEEN={};
-async function syncDirectory(k,members){const me=FB.auth.currentUser;if(!me)return;
-  const want={};(members||[]).filter(m=>m.status==='ok').forEach(m=>{want[m.id]={name:m.name||'',players:m.players||[],rel:m.rel||'Parent',coach:!!m.coach,at:m.okAt||m.at||Date.now()}});
-  if(!want[me.uid]){want[me.uid]={name:me.displayName||(st(k).coach||'').split('/')[0].trim()||me.email,players:[],rel:'',coach:true,at:Date.now()}}else want[me.uid].coach=true;
+const COACH_NAME={'niko.sirios@gmail.com':'Niko Sirios','adamalfaro7@gmail.com':'Adam Alfaro'};
+// A coach only shows on a team if their first name is in that team's "Coach(es)" field (Buffs: Niko · Lakers: Adam · Nuggets: both).
+function coachesTeam(k,email){const n=COACH_NAME[String(email||'').toLowerCase()];if(!n)return false;const f=String((st(k).coach)||TEAMS[k].coach||'').toLowerCase();return f.includes(n.split(' ')[0].toLowerCase())}
+async function syncDirectory(k,members){const me=FB.auth.currentUser;if(!me)return;const myOn=coachesTeam(k,me.email);
+  const want={};(members||[]).filter(m=>m.status==='ok').forEach(m=>{want[m.id]={name:m.name||'',players:m.players||[],rel:m.rel||'Parent',coach:!!m.coach&&coachesTeam(k,m.email),at:m.okAt||m.at||Date.now()};if(m.coach&&m.email)want[m.id].email=String(m.email).toLowerCase()});
+  if(myOn){const nm=COACH_NAME[me.email.toLowerCase()];if(!want[me.uid])want[me.uid]={name:nm,players:[],rel:'',coach:true,at:Date.now()};else want[me.uid].coach=true;want[me.uid].email=me.email.toLowerCase()}
   let cur={};try{const q=await db.collection(`teams/${k}/directory`).get();q.docs.forEach(d=>cur[d.id]=d.data())}catch(e){return}
-  for(const [u,v] of Object.entries(want)){const c=cur[u];if(!c||c.name!==v.name||JSON.stringify(c.players||[])!==JSON.stringify(v.players)||!!c.coach!==v.coach){try{await db.doc(`teams/${k}/directory/${u}`).set(Object.assign({},c||{},v))}catch(e){}}}
-  for(const u of Object.keys(cur)){if(!want[u]&&!cur[u].coach&&members.some(m=>m.id===u&&m.status!=='ok')){try{await db.doc(`teams/${k}/directory/${u}`).delete()}catch(e){}}}}
+  for(const [u,v] of Object.entries(want)){const c=cur[u];const nx=Object.assign({},c||{},v);if(!v.email)delete nx.email;if(!c||JSON.stringify([c.name,c.players||[],!!c.coach,c.email||''])!==JSON.stringify([nx.name,nx.players||[],!!nx.coach,nx.email||''])){try{await db.doc(`teams/${k}/directory/${u}`).set(nx)}catch(e){}}}
+  for(const u of Object.keys(cur)){if(want[u])continue;const c=cur[u];
+    const stale=(u===me.uid)||(c.coach&&!c.email)||(c.coach&&c.email&&!coachesTeam(k,c.email))||(!c.coach&&members.some(m=>m.id===u&&m.status!=='ok'));
+    if(stale){try{await db.doc(`teams/${k}/directory/${u}`).delete()}catch(e){}}}}
 function watchPending(){ORDER.forEach(k=>db.collection(`teams/${k}/members`).onSnapshot(q=>{const L=q.docs.map(d=>Object.assign({id:d.id},d.data()));const key=JSON.stringify(L.map(m=>[m.id,m.status,m.name,m.players]));if(DIRSEEN[k]!==key){DIRSEEN[k]=key;syncDirectory(k,L)}},()=>{}));ORDER.forEach(k=>db.doc(`teams/${k}`).onSnapshot(s=>{TINFO[k]=s.exists?s.data():{};schedulePublish()},()=>{}));ORDER.forEach(k=>db.collection(`teams/${k}/members`).where('status','==','pending').onSnapshot(q=>{PENDING[k]=q.size;badgeParents()},()=>{}))}
 function badgeParents(){const n=Object.values(PENDING).reduce((a,x)=>a+x,0);
   const b=document.querySelector('#nav [data-v="parents"]');if(b)b.innerHTML='Parents'+(n?` <span class="pbadge">${n}</span>`:'');
