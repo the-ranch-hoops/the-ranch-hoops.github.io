@@ -70,7 +70,10 @@ function hbarMore(){const ov=document.createElement('div');ov.className='hmore';
   ov.querySelector('[data-act="rf"]').onclick=()=>location.reload();
   ov.querySelector('[data-act="push"]').onclick=async e=>{const b=e.currentTarget;
     if(!FB.msg){b.textContent=(/iPhone|iPad/.test(navigator.userAgent)&&!(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches))?'Add the Hub to your Home Screen first, then open it from there':'This browser can’t do alerts';return}
-    b.textContent='Asking…';try{const reg=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register('sw.js');
+    // iPhone only shows the Allow prompt if it's asked first thing on the tap, before any other waiting.
+    let perm;try{perm=await Notification.requestPermission()}catch(x){perm=Notification.permission}
+    if(perm!=='granted'){b.textContent=perm==='denied'?'Alerts are off for the Hub — iPhone Settings → Notifications → Coaches’ Hub → Allow, then reopen the Hub':'Tap again and choose Allow';return}
+    b.textContent='Turning on…';try{const reg=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register('sw.js');
       for(const k of ORDER)await FB.enablePush(k,reg);localStorage.setItem('hubpush','1');b.textContent='✔ Alerts are on for this phone'}
     catch(x){b.textContent=x&&x.code==='denied'?'Alerts were blocked — allow them in Settings → Notifications':'Couldn’t turn on alerts ('+(x.code||x.message||'error')+')'}};ov.querySelector('[data-act="x"]').onclick=close;
   ov.querySelector('[data-act="out"]').onclick=async()=>{await FB.auth.signOut();location.reload()}}
