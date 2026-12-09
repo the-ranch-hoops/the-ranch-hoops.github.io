@@ -66,7 +66,7 @@
   FB.pushState=()=>{if(!('Notification' in window)||!FB.msg)return 'unsupported';return Notification.permission};
   FB.enablePush=async(team,swReg)=>{
     if(!FB.msg)throw {code:'unsupported'};
-    const perm=await Notification.requestPermission();if(perm!=='granted')throw {code:'denied'};
+    const perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();if(perm!=='granted')throw {code:'denied'};
     const token=await FB.msg.getToken({vapidKey:window.FB_VAPID||undefined,serviceWorkerRegistration:swReg});
     if(!token)throw {code:'no-token'};
     const uid=FB.auth.currentUser.uid;

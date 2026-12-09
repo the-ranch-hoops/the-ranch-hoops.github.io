@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796843252"></script>
-<script src="../app/fb.js?v=1796843252"></script>
+<script src="../app/firebase-config.js?v=1796843414"></script>
+<script src="../app/fb.js?v=1796843414"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -1555,7 +1555,7 @@ function hbarMore(){const ov=document.createElement('div');ov.className='hmore';
     if(perm!=='granted'){b.textContent=perm==='denied'?'Alerts are off for the Hub — iPhone Settings → Notifications → Coaches’ Hub → Allow, then reopen the Hub':'Tap again and choose Allow';return}
     b.textContent='Turning on…';try{const reg=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register('sw.js');
       for(const k of ORDER)await FB.enablePush(k,reg);localStorage.setItem('hubpush','1');b.textContent='✔ Alerts are on for this phone'}
-    catch(x){b.textContent=x&&x.code==='denied'?'Alerts were blocked — allow them in Settings → Notifications':'Couldn’t turn on alerts ('+(x.code||x.message||'error')+')'}};ov.querySelector('[data-act="x"]').onclick=close;
+    catch(x){b.textContent=x&&x.code==='denied'?'iPhone said no (code 2) — Settings → Notifications → Coaches’ Hub → Allow':'Couldn’t turn on alerts ('+(x.code||x.message||'error')+')'}};ov.querySelector('[data-act="x"]').onclick=close;
   ov.querySelector('[data-act="out"]').onclick=async()=>{await FB.auth.signOut();location.reload()}}
 
 const COACHDB={doc:p=>{const r=FB.db.doc(p);return Object.assign({},r,{set:(v,o)=>{if(/^(kit|practices|sched|config|box|standings)\//.test(p))window.LOCAL_EDIT=Date.now();return r.set(v,o)},onSnapshot:(f,e)=>r.onSnapshot(s=>{f(s);schedulePublish()},e)})},

@@ -75,5 +75,5 @@ function hbarMore(){const ov=document.createElement('div');ov.className='hmore';
     if(perm!=='granted'){b.textContent=perm==='denied'?'Alerts are off for the Hub — iPhone Settings → Notifications → Coaches’ Hub → Allow, then reopen the Hub':'Tap again and choose Allow';return}
     b.textContent='Turning on…';try{const reg=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register('sw.js');
       for(const k of ORDER)await FB.enablePush(k,reg);localStorage.setItem('hubpush','1');b.textContent='✔ Alerts are on for this phone'}
-    catch(x){b.textContent=x&&x.code==='denied'?'Alerts were blocked — allow them in Settings → Notifications':'Couldn’t turn on alerts ('+(x.code||x.message||'error')+')'}};ov.querySelector('[data-act="x"]').onclick=close;
+    catch(x){b.textContent=x&&x.code==='denied'?'iPhone said no (code 2) — Settings → Notifications → Coaches’ Hub → Allow':'Couldn’t turn on alerts ('+(x.code||x.message||'error')+')'}};ov.querySelector('[data-act="x"]').onclick=close;
   ov.querySelector('[data-act="out"]').onclick=async()=>{await FB.auth.signOut();location.reload()}}
