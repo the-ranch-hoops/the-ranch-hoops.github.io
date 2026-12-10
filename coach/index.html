@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796883782"></script>
-<script src="../app/fb.js?v=1796883782"></script>
+<script src="../app/firebase-config.js?v=1796913695"></script>
+<script src="../app/fb.js?v=1796913695"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -412,6 +412,7 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
         <button data-v="score">Scorebook</button>
         <button data-v="scout">Coaches' scouting</button>
       </div>
+      <div id="altBox"></div>
       <div class="stage" id="stage"><div id="scaler"><div class="paper" id="paper"></div></div></div>
       <div class="btnrow"><button class="btn gold" id="dlOne">⬇ Download this sheet to print</button><button class="btn ghost" id="dlAll">⬇ Download all four</button><span class="small" id="dlMsg">Opens on your computer and prints on Letter paper at 100%.</span></div>
     </div>
@@ -716,9 +717,42 @@ function parsePaste(){
     const arr=Array(Q).fill('');(m[3]||'').replace(/(\d)([*+]?)/g,(_,d,f)=>{d=+d;if(d>=1&&d<=Q)arr[d-1]=d===Q?(f==='*'?'O':f==='+'?'I':'X'):'X'});s.rot[idx]=arr;hit++});
   s.sample=false;save();renderRot();preview();$('pasteMsg').textContent=`Filled ${hit} player${hit===1?'':'s'}`+(miss.length?` · couldn't read: ${miss.join(' | ')}`:'');
 }
+
+/* ---------- Second lineup on the bottom two substitution cards ---------- */
+// alt = {on, mode:'marks'|'blank', rot:{i:[...]}} — rot uses the same codes as the main rotation: 'X' plays (no mark), '' sits (✕), 'O' half (½)
+function altOf(k){const s=st(k);if(!s.alt)s.alt={on:false,mode:'marks',rot:null};if(!s.alt.rot)s.alt.rot=altFromMain(k);return s.alt}
+function altFromMain(k){const s=st(k),Q=nQ(k),r={};s.roster.forEach((p,i)=>{r[i]=Array.from({length:Q},(_,q)=>{const c=cellOf(k,i,q+1);return c==='X'?'X':(c==='O'||c==='I')?'O':''})});return r}
+function altCell(k,i,q){const a=altOf(k);const r=a.rot[i];return r?(r[q-1]==null?'X':r[q-1]):'X'}
+function renderAlt(){const box=$('altBox');if(!box)return;if(pv!=='sub'){box.innerHTML='';return}
+  const k=cur,Q=nQ(k),a=altOf(k),P=players(k);
+  let h=`<div class="altopts" style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--card)">
+   <label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="altOn" ${a.on?'checked':''} style="width:20px;height:20px"> Print a second lineup on the bottom two cards</label>
+   <div class="small" style="margin:2px 0 0 28px">Top two cards = your rotation above. Bottom two = a backup lineup (say, without a player who might not make it).</div>`;
+  if(a.on){h+=`<div class="btnrow" style="margin:10px 0 6px"><button class="btn sm ${a.mode==='marks'?'':'ghost'}" data-am="marks">Mark the X’s myself</button><button class="btn sm ${a.mode==='blank'?'':'ghost'}" data-am="blank">Leave them blank (fill in by pen)</button></div>`;
+    if(a.mode==='blank')h+=`<p class="small" style="margin:4px 0">The bottom two cards print with names and numbers but no ✕’s, so you can mark them at the gym before tipoff.</p>`;
+    else{h+=`<p class="small" style="margin:4px 0">Tap a box to mark it: ✕ = sits that quarter${Q?`, ½ = shares Q${Q}`:''}. Tap a name to ✕ out that player for the whole game.</p>
+      <div style="overflow-x:auto"><table class="alttbl" style="border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:4px 8px">Player</th>${Array.from({length:Q},(_,q)=>`<th style="padding:4px 8px">Q${q+1}</th>`).join('')}</tr>`;
+      P.forEach(x=>{h+=`<tr><td style="padding:2px 8px"><button class="btn ghost sm" data-an="${x.i}" style="min-width:150px;text-align:left">#${esc(x.p.num)} ${esc(x.p.n)}</button></td>`;
+        for(let q=1;q<=Q;q++){const c=altCell(k,x.i,q);h+=`<td style="padding:2px 4px;text-align:center"><button class="btn sm ${c==='X'?'ghost':''}" data-ai="${x.i}" data-aq="${q}" style="width:46px;font-size:16px">${c==='X'?'&nbsp;':c==='O'?'½':'✕'}</button></td>`}h+='</tr>'});
+      h+=`<tr><td class="small" style="text-align:right;padding:4px 8px">On the court</td>${Array.from({length:Q},(_,q)=>{let f=0,hf=0;P.forEach(x=>{const c=altCell(k,x.i,q+1);if(c==='X')f++;else if(c==='O')hf++});const ok=q+1<Q?(f===5&&!hf):(f*2+hf===10);return `<td class="small" style="text-align:center;font-weight:800;color:${ok?'var(--ok,#2e7d32)':'var(--bad,#c62828)'}">${q+1<Q?f:f+(hf?' + '+hf+'½':'')}</td>`}).join('')}</tr></table></div>
+      <div class="btnrow" style="margin-top:8px"><button class="btn ghost sm" id="altCopy">Start over from my rotation</button><button class="btn ghost sm" id="altClear">Clear all ✕’s</button></div>`}}
+  box.innerHTML=h+'</div>';
+  $('altOn').onchange=e=>{a.on=e.target.checked;save();renderAlt();preview()};
+  box.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{a.mode=b.dataset.am;save();renderAlt();preview()});
+  box.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ai,q=+b.dataset.aq;a.rot[i]=a.rot[i]||Array(Q).fill('X');const c=altCell(k,i,q);const order=q===Q?['X','','O']:['X',''];a.rot[i][q-1]=order[(order.indexOf(c)+1)%order.length];save();renderAlt();preview()});
+  box.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{const i=+b.dataset.an;const allOut=Array.from({length:Q},(_,q)=>altCell(k,i,q+1)).every(c=>c==='');a.rot[i]=Array(Q).fill(allOut?'X':'');save();renderAlt();preview()});
+  const cp=$('altCopy');if(cp)cp.onclick=()=>{a.rot=altFromMain(k);save();renderAlt();preview()};
+  const cl=$('altClear');if(cl)cl.onclick=()=>{const r={};st(k).roster.forEach((p,i)=>r[i]=Array(Q).fill('X'));a.rot=r;save();renderAlt();preview()};
+}
+function subCardAlt(k){const s=st(k),a=altOf(k),Q=nQ(k);const keep={rot:s.rot,sample:s.sample};
+  const r={};s.roster.forEach((p,i)=>{r[i]=a.mode==='blank'?Array(Q).fill('X'):Array.from({length:Q},(_,q)=>{const c=altCell(k,i,q+1);return c==='O'?'O':c})});
+  s.rot=r;s.sample=false;try{return subCard(k)}finally{s.rot=keep.rot;s.sample=keep.sample}}
+function subSheet(){const a=altOf(cur);const bottom=a.on?[subCardAlt(cur),subCardAlt(cur)]:[subCard(cur),subCard(cur)];
+  return `<div class="sheet port"><div class="cards4">${subCard(cur)}${subCard(cur)}${bottom.join('')}</div></div>`}
 function build(kind){return kind==='scout'?scoutSheet():kind==='sub'?subSheet():kind==='bench'?benchSheet():scoreSheet()}
 function preview(){
   document.querySelectorAll('#pvTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===pv));
+  renderAlt();
   const paper=$('paper');paper.innerHTML=build(pv);
   const port=pv==='sub';const W=$('stage').clientWidth-32;const sw=(port?8.5:11)*96,sh=(port?11:8.5)*96;const sc=Math.max(.2,Math.min(port?.85:1,W/sw));
   paper.style.width=sw+'px';paper.style.transform=`scale(${sc})`;const z=$('scaler');z.style.width=sw*sc+'px';z.style.height=sh*sc+'px';z.style.margin='0 auto';
