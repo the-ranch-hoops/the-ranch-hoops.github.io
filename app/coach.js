@@ -57,7 +57,7 @@ function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date(
     const offs=((TINFO[k]||{}).off||[]);if(offs.some(o=>date>=o.from&&date<=o.to&&o.scope!=='games'))continue;
     if(date>gymThru(k))continue;
     slots().forEach(sl=>{if(sl.team!==k||sl.dow!==d.getDay())return;const id=prId(k,date,sl.start);if(S.prs[id])return;ev.push({id:'p_'+id,type:'practice',date,start:sl.start,end:sl.end,loc:sl.loc||''})})}
-  Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date||p.hidden)return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
+  Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date||p.hidden)return;if(p.cancelled&&(p.date>gymThru(k)||((TINFO[k]||{}).off||[]).some(o=>p.date>=o.from&&p.date<=o.to&&o.scope!=='games')))return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
   ev.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   const sl=slots().filter(s=>s.team===k).map(s=>({day:DOWN[s.dow],start:s.start,end:s.end,loc:s.loc}));
   return {events:ev,slots:sl,coach:kit.coach||t.coach,info:(TINFO[k]||{}).info||'',off:((TINFO[k]||{}).off||[]),arrive:((TINFO[k]||{}).arrive||''),gymThru:gymThru(k)}}

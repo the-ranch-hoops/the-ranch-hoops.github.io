@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796940366"></script>
-<script src="../app/fb.js?v=1796940366"></script>
+<script src="../app/firebase-config.js?v=1796941749"></script>
+<script src="../app/fb.js?v=1796941749"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -851,7 +851,7 @@ function renderPlan(){
   const tl=plan.map((b,i)=>`<div style="flex:${b.m};background:${i%2?t.c2:shade(t.c2)}">${esc(DRX(b.d).n||b.cat)}</div>`).join('');
   box.innerHTML=`<div class="panel" style="--tc1:${t.c1};--tc2:${t.c2}">
    <h2><img src="${LOGOS[t.logo]||''}" style="height:26px" alt=""> ${esc(t.short)} practice <span class="r">${isSug?'Suggested plan — edit anything, then Save':'Saved plan'}</span></h2>
-   ${it.cancelled?`<div style="background:#fdecea;border:1px solid #f3b8b1;color:#8a1c12;border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>${it.hidden?'Removed from the parents’ schedule.':'Cancelled. Parents see it crossed out.'}</b>${it.parentNote?`<span>“${esc(it.parentNote)}”</span>`:''}<button class="btn sm" id="pBack" style="margin-left:auto">Put it back on</button></div>`:''}
+   ${it.cancelled?`<div style="background:#fdecea;border:1px solid #f3b8b1;color:#8a1c12;border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>${it.hidden?'Removed from the parents’ schedule.':'Cancelled. Parents see it crossed out.'}</b>${it.parentNote?`<span>“${esc(it.parentNote)}”</span>`:''}<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">${it.hidden?'<button class="btn ghost sm" id="pShowCx">Show it as cancelled instead</button>':'<button class="btn ghost sm" id="pHideCx">Remove it from the parents’ schedule</button>'}<button class="btn sm" id="pBack">Put it back on</button></span></div>`:''}
    <div class="fields">
     <div class="f"><label for="pDate">Date</label><input type="date" id="pDate" value="${esc(it.date)}"></div>
     <div class="f"><label for="pStart">Start</label><input type="time" id="pStart" value="${esc(it.start)}"></div>
@@ -895,6 +895,8 @@ function renderPlan(){
   const cxDo=hide=>{commit();const p=S.prs[it.id];p.cancelled=true;p.hidden=!!hide;p.parentNote=$('pWhy').value.trim();savePr(it.id);renderPractice()};
   if($('pCxShow'))$('pCxShow').onclick=()=>cxDo(false);
   if($('pCxHide'))$('pCxHide').onclick=()=>cxDo(true);
+  if($('pHideCx'))$('pHideCx').onclick=()=>{commit();const p=S.prs[it.id];p.cancelled=true;p.hidden=true;savePr(it.id);renderPractice()};
+  if($('pShowCx'))$('pShowCx').onclick=()=>{commit();const p=S.prs[it.id];p.cancelled=true;p.hidden=false;savePr(it.id);renderPractice()};
   if($('pBack'))$('pBack').onclick=()=>{const p=S.prs[it.id];p.cancelled=false;p.hidden=false;savePr(it.id);renderPractice()};
   $('pDl').onclick=async()=>{commit();const p=S.prs[it.id];for(const b of p.plan){const d=DRX(b.d);if(d.play)await playImg(d.play)}const name=`${t.short}_Practice_${p.date}.html`;if(!dl){$('pMsg').textContent='Downloads aren’t available in this view.';return}
     try{await dl.save({filename:name,data:new Blob([practiceDoc(p)],{type:'text/html'})});$('pMsg').textContent='Saved '+name}catch(e){$('pMsg').textContent=e&&e.code==='declined'?'Download cancelled.':'Download didn’t go through.'}};
@@ -1357,7 +1359,7 @@ function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date(
     const offs=((TINFO[k]||{}).off||[]);if(offs.some(o=>date>=o.from&&date<=o.to&&o.scope!=='games'))continue;
     if(date>gymThru(k))continue;
     slots().forEach(sl=>{if(sl.team!==k||sl.dow!==d.getDay())return;const id=prId(k,date,sl.start);if(S.prs[id])return;ev.push({id:'p_'+id,type:'practice',date,start:sl.start,end:sl.end,loc:sl.loc||''})})}
-  Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date||p.hidden)return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
+  Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date||p.hidden)return;if(p.cancelled&&(p.date>gymThru(k)||((TINFO[k]||{}).off||[]).some(o=>p.date>=o.from&&p.date<=o.to&&o.scope!=='games')))return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
   ev.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   const sl=slots().filter(s=>s.team===k).map(s=>({day:DOWN[s.dow],start:s.start,end:s.end,loc:s.loc}));
   return {events:ev,slots:sl,coach:kit.coach||t.coach,info:(TINFO[k]||{}).info||'',off:((TINFO[k]||{}).off||[]),arrive:((TINFO[k]||{}).arrive||''),gymThru:gymThru(k)}}
