@@ -64,10 +64,12 @@ function hbarInit(){if(document.getElementById('hbar'))return;
 function hbarSync(){const b=document.getElementById('hbar');if(!b)return;const inMore=['notes','playbook','season','drills'].includes(view);b.querySelectorAll('[data-hv]').forEach(x=>x.classList.toggle('on',x.dataset.hv===view||(x.dataset.hv==='more'&&inMore)))}
 function hbarMore(){const ov=document.createElement('div');ov.className='hmore';const pv=document.getElementById('hubParent');
   ov.innerHTML=`<div class="hms"><div class="grab"></div>${[['playbook','📋 Playbook'],['notes','📝 Work-on notes'],['season','🏆 Season & standings'],['drills','🏀 Drill library']].map(([k,l])=>`<button data-mv="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}
+    <button data-act="ideas">💡 Ideas for the Hub${IDEAS.open()?` <span class="pbadge">${IDEAS.open()}</span>`:''}</button>
     <button data-act="push">🔔 ${typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('hubpush')?'Alerts are on for this phone':'Turn on alerts on this phone'}</button><hr><a href="${pv?pv.href:'#'}" target="_blank" rel="noopener">👀 ${esc(T().short)} parent view</a><button data-act="rf">↻ Refresh</button><button data-act="out" style="color:#b3261e">Sign out</button><button data-act="x" class="cl">Close</button></div>`;
   document.body.appendChild(ov);const close=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)close()};
   ov.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{view=b.dataset.mv;ls('view',view);close();renderAll();window.scrollTo(0,0)});
   ov.querySelector('[data-act="rf"]').onclick=()=>location.reload();
+  ov.querySelector('[data-act="ideas"]').onclick=()=>{close();ideasOpen()};
   ov.querySelector('[data-act="push"]').onclick=async e=>{const b=e.currentTarget;
     if(!FB.msg){b.textContent=(/iPhone|iPad/.test(navigator.userAgent)&&!(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches))?'Add the Hub to your Home Screen first, then open it from there':'This browser can’t do alerts';return}
     // iPhone only shows the Allow prompt if it's asked first thing on the tap, before any other waiting.
@@ -77,3 +79,40 @@ function hbarMore(){const ov=document.createElement('div');ov.className='hmore';
       for(const k of ORDER)await FB.enablePush(k,reg);localStorage.setItem('hubpush','1');b.textContent='✔ Alerts are on for this phone'}
     catch(x){b.textContent=x&&x.code==='denied'?'iPhone said no (code 2) — Settings → Notifications → Coaches’ Hub → Allow':'Couldn’t turn on alerts ('+(x.code||x.message||'error')+')'}};ov.querySelector('[data-act="x"]').onclick=close;
   ov.querySelector('[data-act="out"]').onclick=async()=>{await FB.auth.signOut();location.reload()}}
+
+
+/* ---------- Ideas for the Hub: a shared list for both coaches (saved in config/ideas) ---------- */
+const IDEAS={list:[],started:false,open(){return this.list.filter(x=>!x.done).length}};
+function ideasStart(){if(IDEAS.started||!FB.auth.currentUser)return;IDEAS.started=true;
+  FB.fs.doc('config/ideas').onSnapshot(d=>{IDEAS.list=((d.exists&&d.data().list)||[]).slice().sort((a,b)=>(a.done-b.done)||(b.at-a.at));ideasDraw();ideasBadge()},()=>{})}
+function ideasWho(){const e=(FB.auth.currentUser&&FB.auth.currentUser.email||'').toLowerCase();return 'Coach '+(((typeof COACH_NAME!=='undefined'&&COACH_NAME[e])||'').split(' ')[0]||'')}
+function ideasBadge(){const b=document.getElementById('hubIdeas');const n=IDEAS.open();if(b)b.innerHTML='💡 Ideas'+(n?` <span class="pbadge">${n}</span>`:'')}
+async function ideasSave(list){await FB.fs.doc('config/ideas').set({list,at:Date.now()},{merge:true})}
+function ideasCss(){if(document.getElementById('ideasCss'))return;const st=document.createElement('style');st.id='ideasCss';
+  st.textContent='#ideasOv .btn{width:auto;display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;margin:0;border-radius:999px;background:#111;color:#fff;border:1px solid #111;font-weight:800;font-size:15px;line-height:1.2;text-align:center}#ideasOv .btn.ghost{background:transparent;color:inherit;border:1px solid var(--line,#ccc)}#ideasOv .btn.sm{padding:6px 12px;font-size:13px}';document.head.appendChild(st)}
+function ideasOpen(){ideasCss();ideasStart();let ov=document.getElementById('ideasOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='ideasOv';ov.className='hmore';
+  ov.innerHTML=`<div class="hms" style="max-height:88vh;overflow:auto"><div class="grab"></div>
+   <h2 style="margin:4px 0 2px;font-size:20px">💡 Ideas for the Hub</h2>
+   <p class="small" style="margin:0 0 10px">Jot down anything you want added or changed. Both coaches see this list. When you’re ready, tap <b>Copy open ideas</b> and paste them to Claude.</p>
+   <label class="small" for="idTx" style="font-weight:700">New idea</label>
+   <textarea id="idTx" rows="3" style="width:100%;margin-top:4px;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line)" placeholder="e.g. Let parents see who’s bringing snacks"></textarea>
+   <div class="btnrow" style="margin:6px 0 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="idAdd">Add idea</button><button class="btn ghost" id="idCopy">Copy open ideas</button><span class="small" id="idMsg"></span></div>
+   <div id="idList"></div><button data-act="x" class="cl" style="margin-top:10px">Close</button></div>`;
+  document.body.appendChild(ov);const close=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)close()};ov.querySelector('[data-act="x"]').onclick=close;
+  const msg=t=>{const m=document.getElementById('idMsg');if(m)m.textContent=t};
+  document.getElementById('idAdd').onclick=async()=>{const tx=document.getElementById('idTx').value.trim();if(!tx){msg('Type an idea first.');return}
+    const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:tx.slice(0,2000),by:ideasWho(),at:Date.now(),done:false};
+    try{await FB.fs.doc('config/ideas').set({list:firebase.firestore.FieldValue.arrayUnion(it),at:Date.now()},{merge:true});document.getElementById('idTx').value='';msg('Added.')}catch(e){msg('Didn’t save ('+(e&&e.code||'error')+'). Try again.')}};
+  document.getElementById('idCopy').onclick=async()=>{const open=IDEAS.list.filter(x=>!x.done);if(!open.length){msg('No open ideas to copy.');return}
+    const txt='Ideas for the Hub:\n'+open.map((x,i)=>`${i+1}. ${x.text} (${x.by}, ${new Date(x.at).toLocaleDateString()})`).join('\n');
+    try{await navigator.clipboard.writeText(txt);msg('Copied — paste it to Claude.')}catch(e){const t=document.getElementById('idTx');t.value=txt;t.select();msg('Select-all is on — copy it from the box.')}};
+  ideasDraw()}
+function ideasDraw(){const box=document.getElementById('idList');if(!box)return;const L=IDEAS.list;
+  if(!L.length){box.innerHTML='<p class="small" style="opacity:.7">No ideas yet.</p>';return}
+  box.innerHTML=L.map(x=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;${x.done?'opacity:.6':''}">
+     <div style="white-space:pre-wrap;${x.done?'text-decoration:line-through':''}">${esc(x.text)}</div>
+     <div class="small" style="margin-top:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${esc(x.by||'')} · ${new Date(x.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}${x.done?' · built ✓':''}</span>
+      <span style="margin-left:auto;display:flex;gap:6px"><button class="btn ghost sm" data-idone="${esc(x.id)}">${x.done?'Reopen':'Mark built'}</button><button class="btn ghost sm" data-idel="${esc(x.id)}">Delete</button></span></div></div>`).join('');
+  box.querySelectorAll('[data-idone]').forEach(b=>b.onclick=()=>ideasSave(IDEAS.list.map(x=>x.id===b.dataset.idone?Object.assign({},x,{done:!x.done}):x)).catch(()=>{}));
+  box.querySelectorAll('[data-idel]').forEach(b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Delete?';return}ideasSave(IDEAS.list.filter(x=>x.id!==b.dataset.idel)).catch(()=>{})})}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(ideasStart,1500)});
