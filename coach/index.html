@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796913695"></script>
-<script src="../app/fb.js?v=1796913695"></script>
+<script src="../app/firebase-config.js?v=1796913841"></script>
+<script src="../app/fb.js?v=1796913841"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -690,14 +690,15 @@ async function prefetchGPlays(){const s=st();for(const id of ((s.gplays||{})[gke
 function renderRot(){
   const k=cur,t=T(),s=st(),Q=nQ(k);
   $('fmtNote').textContent=t.fmt.note;
-  let h=`<tr><th>#</th><th>Player</th>${Array.from({length:Q},(_,i)=>`<th>Q${i+1}${i+1===Q?` (sub ${t.fmt.sub})`:''}</th>`).join('')}<th>Min</th><th></th></tr>`;
+  let h=`<tr><th>#</th><th>Player</th>${Array.from({length:Q},(_,i)=>`<th>Q${i+1}${i+1===Q?` (sub ${t.fmt.sub})`:''}</th>`).join('')}<th>Min</th><th title="Minutes played so far this season, from saved game results">Season</th><th></th></tr>`;
+  const SM=seasonMins(k);
   s.roster.forEach((p,i)=>{
     h+=`<tr><td><input class="num" data-i="${i}" value="${esc(p.num)}" placeholder="#" inputmode="numeric" aria-label="Jersey number"></td><td><input class="nmi" data-i="${i}" value="${esc(p.n)}" placeholder="Player name" aria-label="Player name"></td>`;
     for(let q=1;q<=Q;q++){const c=cellOf(k,i,q);const lab=c==='X'?'IN':c==='O'?'OUT '+t.fmt.sub:c==='I'?'IN '+t.fmt.sub:'–';h+=`<td><button class="cell ${c}" data-i="${i}" data-q="${q}">${lab}</button></td>`}
-    h+=`<td class="min">${fmtM(mins(k,i))}</td><td><button class="btn ghost sm" data-del="${i}" title="Remove player">✕</button></td></tr>`});
+    const sm=SM[p.n];h+=`<td class="min">${fmtM(mins(k,i))}</td><td class="small" style="text-align:center">${sm?fmtM(sm.min):'–'}</td><td><button class="btn ghost sm" data-del="${i}" title="Remove player">✕</button></td></tr>`});
   h+=`<tr><td></td><td class="small" style="text-align:right">On court</td>`;
   for(let q=1;q<=Q;q++){let a=0,b=0;s.roster.forEach((p,i)=>{const c=cellOf(k,i,q);if(c==='X'){a++;b++}else if(c==='O')a++;else if(c==='I')b++});const good=q<Q?a===5:(a===5&&b===5);h+=`<td class="chk ${good?'ok':'bad'}">${q<Q?a:a+' → '+b}</td>`}
-  h+=`<td></td><td></td></tr>`;
+  h+=`<td></td><td></td><td></td></tr>`;
   const tb=$('rotTbl');tb.innerHTML=h;
   tb.querySelectorAll('.cell').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,q=+b.dataset.q;s.rot[i]=s.rot[i]||[];const order=q===Q?['','X','O','I']:['','X'];const c=s.rot[i][q-1]||'';s.rot[i][q-1]=order[(order.indexOf(c)+1)%order.length];s.sample=false;save();renderRot();preview()});
   tb.querySelectorAll('input.num').forEach(el=>el.oninput=()=>{s.roster[+el.dataset.i].num=el.value.replace(/[^0-9]/g,'').slice(0,2);save();preview()});
@@ -962,26 +963,43 @@ function seBox(){const k=cur,t=T(),L=G(k);if(boxSel==null||!L[boxSel]){const tod
   const g=L[boxSel];if(!g){$('seBody').innerHTML='<div class="panel"><p class="empty">No games on the schedule yet.</p></div>';return}
   const id=boxId(k,g);const b=JSON.parse(JSON.stringify(S.box[id]||{team:k,date:gYmd(g),sid:g.sid||'',opp:g.opp,ha:g.ha,us:'',them:'',stats:{}}));
   const R=st(k).roster.filter(p=>p.n);const F=['pts','reb','ast','stl','pf'];
+  // minutes start from the rotation planned for this game (if this is the game the rotation was built for)
+  const planned=gkey(g)===gkey(st(k).game)&&!st(k).sample;const TOTM=nQ(k)*qLen(k)*5;
+  R.forEach(p=>{const r=b.stats[p.n]=b.stats[p.n]||{};if(r.min==null&&!r.dnp&&planned){const i=st(k).roster.indexOf(p);const m=mins(k,i);r.min=m;r.minPlan=true}});
   $('seBody').innerHTML=`<div class="panel"><h2>Game results <span class="r">enter after each game from the scorebook</span></h2>
    <div class="fields"><div class="f w2"><label for="bxSel">Game</label><select id="bxSel">${L.map((x,i)=>`<option value="${i}" ${i===boxSel?'selected':''}>${esc(x.date)} · ${x.ha==='HOME'?'vs':'@'} ${esc(oppShort(x))}${S.box[boxId(k,x)]&&S.box[boxId(k,x)].us!==''?' ✓':''}</option>`).join('')}</select></div>
     <div class="f"><label for="bxUs">${esc(t.short)}</label><input id="bxUs" type="number" min="0" inputmode="numeric" value="${esc(b.us)}"></div><div class="f"><label for="bxThem">${esc(oppShort(g))}</label><input id="bxThem" type="number" min="0" inputmode="numeric" value="${esc(b.them)}"></div></div>
-   <div class="scroll" style="margin-top:12px"><table class="rot"><tr><th>#</th><th>Player</th><th>DNP</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>FOULS</th></tr>${R.map(p=>{const r=b.stats[p.n]||{};return `<tr><td>${esc(p.num)}</td><td style="text-align:left;font-weight:700">${esc(p.n)}</td><td><input type="checkbox" data-p="${esc(p.n)}" data-f="dnp" ${r.dnp?'checked':''}></td>${F.map(f=>`<td><input class="num" type="number" min="0" inputmode="numeric" data-p="${esc(p.n)}" data-f="${f}" value="${r[f]==null?'':esc(r[f])}"></td>`).join('')}</tr>`}).join('')}
-   <tr><td></td><td style="text-align:right" class="small">Team</td><td></td>${F.map(f=>`<td class="min" id="tot_${f}"></td>`).join('')}</tr></table></div>
+   <div class="scroll" style="margin-top:12px"><table class="rot"><tr><th>#</th><th>Player</th><th>DNP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>FOULS</th></tr>${R.map(p=>{const r=b.stats[p.n]||{};return `<tr><td>${esc(p.num)}</td><td style="text-align:left;font-weight:700">${esc(p.n)}</td><td><input type="checkbox" data-p="${esc(p.n)}" data-f="dnp" ${r.dnp?'checked':''}></td><td><input class="num" type="number" min="0" step="0.5" inputmode="decimal" data-p="${esc(p.n)}" data-f="min" value="${r.min==null?'':esc(r.min)}" aria-label="Minutes played"></td>${F.map(f=>`<td><input class="num" type="number" min="0" inputmode="numeric" data-p="${esc(p.n)}" data-f="${f}" value="${r[f]==null?'':esc(r[f])}"></td>`).join('')}</tr>`}).join('')}
+   <tr><td></td><td style="text-align:right" class="small">Team</td><td></td><td class="min" id="tot_min"></td>${F.map(f=>`<td class="min" id="tot_${f}"></td>`).join('')}</tr></table></div>
+   <p class="small" style="margin:8px 0 0">${planned?'Minutes start from the rotation you planned for this game. Change any that didn’t work out (foul trouble, a late arrival).':'Type each player’s minutes ('+qLen(k)+'-minute quarters, '+TOTM+' team minutes in a full game).'} Saved results add into Season stats and the minutes tracker.</p>
    <div class="btnrow"><button class="btn" id="bxSave">Save result</button><span class="small" id="bxMsg"></span></div></div>`;
-  const tot=()=>{F.forEach(f=>{$('tot_'+f).textContent=Object.values(b.stats).reduce((a,r)=>a+(+r[f]||0),0)});const p=+$('tot_pts').textContent;$('bxMsg').textContent=b.us!==''&&p!==+b.us?`Player points add to ${p}, final says ${b.us} — check the book.`:''};tot();
+  const tot=()=>{F.forEach(f=>{$('tot_'+f).textContent=Object.values(b.stats).reduce((a,r)=>a+(r.dnp?0:+r[f]||0),0)});const tm=Object.values(b.stats).reduce((a,r)=>a+(r.dnp?0:+r.min||0),0);$('tot_min').textContent=fmtM(tm);
+    const p=+$('tot_pts').textContent;const w=[];if(b.us!==''&&p!==+b.us)w.push(`Player points add to ${p}, final says ${b.us} — check the book.`);if(tm&&tm!==TOTM)w.push(`Minutes add to ${fmtM(tm)}; a full game is ${TOTM}.`);$('bxMsg').textContent=w.join(' ')};tot();
   $('bxSel').onchange=e=>{boxSel=+e.target.value;seBox()};
   $('bxUs').oninput=e=>{b.us=e.target.value===''?'':+e.target.value;tot()};$('bxThem').oninput=e=>{b.them=e.target.value===''?'':+e.target.value};
-  $('seBody').querySelectorAll('[data-p]').forEach(el=>el.oninput=el.onchange=()=>{const r=b.stats[el.dataset.p]=b.stats[el.dataset.p]||{};r[el.dataset.f]=el.type==='checkbox'?el.checked:(el.value===''?null:+el.value);tot()});
+  $('seBody').querySelectorAll('[data-p]').forEach(el=>el.oninput=el.onchange=()=>{const r=b.stats[el.dataset.p]=b.stats[el.dataset.p]||{};r[el.dataset.f]=el.type==='checkbox'?el.checked:(el.value===''?null:+el.value);if(el.dataset.f==='min')delete r.minPlan;if(el.dataset.f==='dnp'&&el.checked){r.min=0;const mi=$('seBody').querySelector(`[data-f="min"][data-p="${CSS.escape(el.dataset.p)}"]`);if(mi)mi.value=0}tot()});
   $('bxSave').onclick=()=>{b.by=me;b.at=Date.now();b.sid=g.sid||'';b.opp=g.opp;b.ha=g.ha;b.date=gYmd(g);S.box[id]=b;ls('box',S.box);if(db)db.doc('box/'+id).set(JSON.parse(JSON.stringify(b))).then(()=>$('bxMsg').textContent='Saved for both coaches.').catch(e=>$('bxMsg').textContent='Not saved ('+(e&&e.code||'error')+').');else $('bxMsg').textContent='Saved on this device.'};
 }
+/* ---- minutes tracker ---- */
+function seasonMins(k){const o={};results(k).forEach(({b})=>Object.entries(b.stats||{}).forEach(([nm,r])=>{if(r.min==null||r.min==='')return;if(r.dnp)return;const x=o[nm]=o[nm]||{min:0,g:0};x.min+=+r.min||0;x.g++}));return o}
+function minutesTable(k,Rs){const withMin=Rs.filter(({b})=>Object.values(b.stats||{}).some(r=>r.min!=null&&r.min!==''));
+  if(!withMin.length)return `<h2 style="margin-top:16px">Minutes tracker</h2><p class="empty">Minutes show here once you save a game result with minutes.</p>`;
+  const names=st(k).roster.filter(p=>p.n).map(p=>p.n);const tot={};names.forEach(n=>tot[n]=0);
+  withMin.forEach(({b})=>names.forEach(n=>{const r=(b.stats||{})[n];tot[n]+=r&&!r.dnp?+r.min||0:0}));
+  const avg=names.length?names.reduce((a,n)=>a+tot[n],0)/names.length:0;
+  const head=withMin.map(({g})=>`<th title="${esc(g.date)}">${esc(String(g.date).split(' ')[1]||g.date).replace(/\/\d+$/,'')}<br><span style="font-weight:400">${g.ha==='HOME'?'vs':'@'} ${esc(oppShort(g))}</span></th>`).join('');
+  const rows=names.slice().sort((a,b2)=>tot[a]-tot[b2]).map(n=>{const d=tot[n]-avg;const col=Math.abs(d)<4?'':d<0?'color:var(--bad,#c62828)':'color:#2e7d32';
+    return `<tr><td style="text-align:left;font-weight:700">${esc(n)}</td>${withMin.map(({b})=>{const r=(b.stats||{})[n];return `<td>${!r?'–':r.dnp?'DNP':r.min==null?'–':fmtM(+r.min)}</td>`}).join('')}<td style="font-weight:800">${fmtM(tot[n])}</td><td style="${col};font-weight:700">${(()=>{const v=Math.round(d*2)/2;return (v>0?'+':v<0?'−':'')+fmtM(Math.abs(v)).replace(/^0½/,'½')})()}</td></tr>`}).join('');
+  return `<h2 style="margin-top:16px">Minutes tracker <span class="r">fewest at the top · “vs avg” compares to the team average</span></h2><div class="scroll"><table class="rot"><tr><th style="text-align:left">Player</th>${head}<th>Total</th><th>vs avg</th></tr>${rows}</table></div>`}
 /* ---- season stats ---- */
 function seStats(){const k=cur,t=T(),Rs=results(k),rec=myRecord(k),n=Rs.length;
-  const P={};st(k).roster.filter(p=>p.n).forEach(p=>P[p.n]={num:p.num,gp:0,pts:0,reb:0,ast:0,stl:0,pf:0,hi:0});
-  Rs.forEach(({b})=>{const ss=Object.assign({},b.stats||{});Object.keys(P).forEach(nm=>{if(!ss[nm])ss[nm]={}});Object.entries(ss).forEach(([nm,r])=>{if(!P[nm])P[nm]={num:'',gp:0,pts:0,reb:0,ast:0,stl:0,pf:0,hi:0};if(r.dnp)return;const x=P[nm];x.gp++;['pts','reb','ast','stl','pf'].forEach(f=>x[f]+=+r[f]||0);x.hi=Math.max(x.hi,+r.pts||0)})});
+  const P={};st(k).roster.filter(p=>p.n).forEach(p=>P[p.n]={num:p.num,gp:0,pts:0,reb:0,ast:0,stl:0,pf:0,hi:0,min:0,mg:0});
+  Rs.forEach(({b})=>{const ss=Object.assign({},b.stats||{});Object.keys(P).forEach(nm=>{if(!ss[nm])ss[nm]={}});Object.entries(ss).forEach(([nm,r])=>{if(!P[nm])P[nm]={num:'',gp:0,pts:0,reb:0,ast:0,stl:0,pf:0,hi:0,min:0,mg:0};if(r.dnp)return;if(r.min!=null&&r.min!==''){P[nm].min+=+r.min||0;P[nm].mg++}const x=P[nm];x.gp++;['pts','reb','ast','stl','pf'].forEach(f=>x[f]+=+r[f]||0);x.hi=Math.max(x.hi,+r.pts||0)})});
   const rows=Object.entries(P).sort((a,b)=>b[1].pts-a[1].pts);const av=(v,g)=>g?(v/g).toFixed(1):'–';
   $('seBody').innerHTML=`<div class="panel"><h2>${esc(t.short)} season <span class="r">coaches only · from saved game results</span></h2>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">${[['Record',`${rec.w}-${rec.l}${rec.t?'-'+rec.t:''}`],['Points for / game',n?(rec.pf/n).toFixed(1):'–'],['Points against / game',n?(rec.pa/n).toFixed(1):'–'],['Point diff',n?(rec.pf-rec.pa>0?'+':'')+(rec.pf-rec.pa):'–']].map(([a,v])=>`<div class="dr"><div class="small">${a}</div><div class="d" style="font-size:34px">${esc(v)}</div></div>`).join('')}</div>
-   <div class="scroll" style="margin-top:14px"><table class="rot"><tr><th>#</th><th>Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>High</th><th>REB</th><th>RPG</th><th>AST</th><th>STL</th><th>FOULS</th></tr>${rows.map(([nm,x])=>`<tr><td>${esc(x.num)}</td><td style="text-align:left;font-weight:700">${esc(nm)}</td><td>${x.gp}</td><td>${x.pts}</td><td>${av(x.pts,x.gp)}</td><td>${x.hi}</td><td>${x.reb}</td><td>${av(x.reb,x.gp)}</td><td>${x.ast}</td><td>${x.stl}</td><td>${x.pf}</td></tr>`).join('')}</table></div>
+   <div class="scroll" style="margin-top:14px"><table class="rot"><tr><th>#</th><th>Player</th><th>GP</th><th>MIN</th><th>MPG</th><th>PTS</th><th>PPG</th><th>High</th><th>REB</th><th>RPG</th><th>AST</th><th>STL</th><th>FOULS</th></tr>${rows.map(([nm,x])=>`<tr><td>${esc(x.num)}</td><td style="text-align:left;font-weight:700">${esc(nm)}</td><td>${x.gp}</td><td>${x.mg?fmtM(x.min):'–'}</td><td>${x.mg?(x.min/x.mg).toFixed(1):'–'}</td><td>${x.pts}</td><td>${av(x.pts,x.gp)}</td><td>${x.hi}</td><td>${x.reb}</td><td>${av(x.reb,x.gp)}</td><td>${x.ast}</td><td>${x.stl}</td><td>${x.pf}</td></tr>`).join('')}</table></div>
+   ${minutesTable(k,Rs)}
    ${n?`<h2 style="margin-top:16px">Game log</h2>${Rs.map(({g,b})=>`<div class="note" style="--c1:${t.c1};--c2:${t.c2}"><span class="tm"></span><div><b>${+b.us>+b.them?'W':+b.us<+b.them?'L':'T'} ${esc(b.us)}-${esc(b.them)}</b> ${g.ha==='HOME'?'vs':'@'} ${esc(oppShort(g))} <span class="small">· ${esc(g.date)}</span></div><div></div></div>`).join('')}`:'<p class="empty">No results yet — enter them under Game results after Saturday.</p>'}</div>`;
 }
 /* ---- standings ---- */
