@@ -49,7 +49,7 @@ async function loadScout(){try{const s=await db.doc('config/scout').get();if(s.e
 function to24(t){const m=String(t||'').match(/(\d+):(\d+)\s*(AM|PM)/i);if(!m)return '00:00';let h=+m[1]%12;if(/pm/i.test(m[3]))h+=12;return String(h).padStart(2,'0')+':'+m[2]}
 const DOWN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date();today.setHours(0,0,0,0);
-  G(k).forEach(g=>{const date=gYmd(g);if(!date)return;const b=S.box[boxId(k,g)]||{};
+  G(k).forEach(g=>{const date=gYmd(g);if(!date||g.hidden)return;const b=S.box[boxId(k,g)]||{};
     ev.push({id:'g_'+date+'_'+String(g.sid||g.opp||'').replace(/[^A-Za-z0-9]+/g,''),type:'game',date,start:to24(g.time),opp:g.opp||'',oppShort:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha||'',gym:g.gym||'',court:g.court||'',jersey:g.jersey||(g.ha==='HOME'?t.light:t.dark)||'',us:b.us??'',them:b.them??'',oppRec:g.sid?recOf(k,g.sid):'',note:g.note||'',cancelled:!!g.cancelled})});
   const dates=ev.map(e=>e.date).sort();const last=dates.length?pd(dates[dates.length-1]):new Date(today.getTime()+120*864e5);
   const from=new Date(today.getTime()-28*864e5),to=new Date(Math.max(last.getTime()+14*864e5,today.getTime()+42*864e5));
@@ -57,7 +57,7 @@ function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date(
     const offs=((TINFO[k]||{}).off||[]);if(offs.some(o=>date>=o.from&&date<=o.to&&o.scope!=='games'))continue;
     if(date>gymThru(k))continue;
     slots().forEach(sl=>{if(sl.team!==k||sl.dow!==d.getDay())return;const id=prId(k,date,sl.start);if(S.prs[id])return;ev.push({id:'p_'+id,type:'practice',date,start:sl.start,end:sl.end,loc:sl.loc||''})})}
-  Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date)return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
+  Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date||p.hidden)return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
   ev.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   const sl=slots().filter(s=>s.team===k).map(s=>({day:DOWN[s.dow],start:s.start,end:s.end,loc:s.loc}));
   return {events:ev,slots:sl,coach:kit.coach||t.coach,info:(TINFO[k]||{}).info||'',off:((TINFO[k]||{}).off||[]),arrive:((TINFO[k]||{}).arrive||''),gymThru:gymThru(k)}}
@@ -79,12 +79,14 @@ function diffEvents(k,a,b){const today=ymd(new Date()),A={},B={},out=[];a.forEac
   const nm=e=>(e.type==='game'?'Game '+(e.ha==='HOME'?'vs ':'@ ')+e.oppShort:'Practice')+' '+fmtD(e.date);
   b.forEach(e=>{const o=A[e.id];if(e.date<today&&(!o||o.date<today))return;
     if(!o){if(e.type==='practice'&&/^p_/.test(e.id)&&!S.prs[e.id.slice(2)])return;out.push({k,t:`Added: ${nm(e)}, ${t12x(e.start)} at ${e.loc||e.gym}`});return}
-    if(e.cancelled&&!o.cancelled)out.push({k,t:`Cancelled: ${nm(e)}`});
-    else if(!e.cancelled&&o.cancelled)out.push({k,t:`Back on: ${nm(e)}, ${t12x(e.start)}`});
-    else if(o.date!==e.date)out.push({k,t:`Moved: ${nm(o)} is now ${fmtD(e.date)}, ${t12x(e.start)}`});
-    else if(o.start!==e.start||o.end!==e.end)out.push({k,t:`New time: ${nm(e)} is now ${t12x(e.start)}${e.end?'–'+t12x(e.end):''}`});
-    else if((o.loc||o.gym)!==(e.loc||e.gym))out.push({k,t:`New location: ${nm(e)} is at ${e.loc||e.gym}`})});
-  a.forEach(o=>{if(o.date>=today&&!B[o.id])out.push({k,t:`Removed: ${nm(o)}`})});
+    const why=e.note?` — ${e.note}`:'';
+    if(e.cancelled&&!o.cancelled)out.push({k,t:`Cancelled: ${nm(e)}${why}`});
+    else if(!e.cancelled&&o.cancelled)out.push({k,t:`Back on: ${nm(e)}, ${t12x(e.start)}${why}`});
+    else if(o.date!==e.date)out.push({k,t:`Moved: ${nm(o)} is now ${fmtD(e.date)}, ${t12x(e.start)}${why}`});
+    else if(o.start!==e.start||o.end!==e.end)out.push({k,t:`New time: ${nm(e)} is now ${t12x(e.start)}${e.end?'–'+t12x(e.end):''}${why}`});
+    else if((o.loc||o.gym)!==(e.loc||e.gym))out.push({k,t:`New location: ${nm(e)} is at ${e.loc||e.gym}${why}`});
+    else if((o.note||'')!==(e.note||'')&&e.note)out.push({k,t:`Update: ${nm(e)} — ${e.note}`})});
+  a.forEach(o=>{if(o.date>=today&&!B[o.id]){const src=/^p_/.test(o.id)?S.prs[o.id.slice(2)]:null;const w=src&&src.parentNote?` — ${src.parentNote}`:'';out.push({k,t:`Removed: ${nm(o)}${w}`})}});
   return out}
 function fmtD(s){const d=pd(s);return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+(d.getMonth()+1)+'/'+d.getDate()}
 function t12x(hm){if(!hm)return '';let [h,m]=hm.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap}
