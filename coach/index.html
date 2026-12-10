@@ -353,8 +353,8 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 .scd table.sc{margin-top:6px}
 .scd table.sc td{height:.155in}
 .scd table.sc td:first-child{text-align:right;padding-right:6px;font-size:7.5px;letter-spacing:.06em;width:1.35in}
-.scd table.sc tr.w1 td:first-child{background:var(--own,color-mix(in srgb,var(--c1) 30%,#fff));color:var(--ownT,#111);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.scd table.sc tr.w2 td:first-child{background:var(--opp,#e6e8ee);color:var(--oppT,#111);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.scd table.sc tr.w1 td:first-child{background:color-mix(in srgb,var(--own,var(--c1)) 30%,#fff);color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.scd table.sc tr.w2 td:first-child{background:color-mix(in srgb,var(--opp,#8d93a3) 30%,#fff);color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .scd .f{display:flex;justify-content:space-between;font-size:7px;color:#777;font-weight:700;margin-top:3px}
 .sct .pstrip{display:grid;grid-template-columns:1fr;gap:4px;margin:4px 0}.sct .pp{border:1px solid #bbb;border-radius:3px;padding:2px;font-size:7.5pt;line-height:1.15}.sct .pp img{width:100%;max-height:1.05in;object-fit:contain;display:block}.sct .pp b{display:block}.sct .pp span{color:#555}
 </style>
@@ -614,11 +614,10 @@ function subCard(k){
   let rows='';for(let r=0;r<10;r++){const x=P[r];rows+=`<tr><td class="pn">${x?esc(x.p.n.toUpperCase()):''}</td><td class="no">${x?esc(x.p.num):''}</td>`;
     for(let q=1;q<=Q;q++){const c=x?cellOf(k,x.i,q):'X';rows+=`<td class="q">${!x?'':!c?'<span class="dx">✕</span>':(c==='O'||c==='I')?'<span class="hf">½</span>':''}</td>`}rows+='</tr>'}
   const div=['1/2','3/4','5/6','7/8'].map(d=>`<span class="${t.div.startsWith(d)?'on':''}">${d}</span>`).join('');
-  // score box labels: each team's primary colour, with black or white lettering picked for contrast
-  const onC=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return'#111';const n=parseInt(m[1],16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)>.4?'#111':'#fff'};
+  // score box labels: a light tint of each team's primary colour
   const oppT=(g.sid&&DIVT[g.sid])||Object.values(DIVT||{}).find(x=>x.div===divOf(k)&&g.opp&&x.full.toLowerCase()===String(g.opp).trim().toLowerCase());
   const ownC=((t.sid&&DIVT[t.sid])||{}).col||t.c1,oppC=oppT&&oppT.col;
-  return `<div class="scd" style="--c1:${t.c1};--c2:${t.c2};--ink2:${t.ink};--own:${ownC};--ownT:${onC(ownC)}${oppC?`;--opp:${oppC};--oppT:${onC(oppC)}`:''}">
+  return `<div class="scd" style="--c1:${t.c1};--c2:${t.c2};--ink2:${t.ink};--own:${ownC}${oppC?`;--opp:${oppC}`:''}">
    <div class="h"><img src="${LOGOS.mvyb}"><div><div class="l1">MURRIETA VALLEY YOUTH BASKETBALL</div><div class="l2">PLAYING / SUBSTITUTION CARD</div></div></div>
    <div class="kv"><span class="k">DATE</span><span class="v">${esc(g.date)}</span><span class="v" style="margin-left:auto;font-size:9.5px">${esc(g.time)}</span></div>
    <div class="kv"><span class="k">VENUE</span><span class="v">${esc((g.gym||'').toUpperCase())}</span><span class="k" style="margin-left:auto">COURT</span><span class="v">${esc(g.court)}</span></div>
