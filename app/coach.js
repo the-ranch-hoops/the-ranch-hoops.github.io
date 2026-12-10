@@ -109,6 +109,24 @@ function showAlert(){const items=[];
     ov.remove()}}
 
 /* ---------- Parents tab ---------- */
+let RSVPEDIT=null,KIDEDIT=null;
+// Same player across docs: family's own answer wins over the coaches' sheet (_coach).
+function rsvpSame(a,b){a=String(a||'').trim().toLowerCase();b=String(b||'').trim().toLowerCase();if(!a||!b)return false;return a===b||a.split(' ')[0]===b.split(' ')[0]&&(a.indexOf(' ')<0||b.indexOf(' ')<0)}
+function splitNames(p){return String(p||'').split(/\s*(?:&|\+|\/|,|\band\b)\s*/i).map(x=>x.trim()).filter(Boolean)}
+function rsvpMerged(ev){const M={},T=[];
+  for(const [id,d] of Object.entries(PZ.rsvp)){const r=d.r&&d.r[ev];if(!r)continue;for(const [p0,v] of Object.entries(r))if(v)for(const p of splitNames(p0))T.push({p,p0,v,id,cb:d.cb&&d.cb[ev]&&d.cb[ev][p0]||''})}
+  T.sort((a,b)=>((a.id==='_coach')-(b.id==='_coach'))||((b.p.indexOf(' ')>0)-(a.p.indexOf(' ')>0)));
+  for(const x of T){if(Object.values(M).some(y=>rsvpSame(y.n,x.p)))continue;M[x.p.toLowerCase()]={n:x.p,s:x.v,doc:x.id,coach:x.id==='_coach'?(x.cb||'Coach'):x.cb}}
+  return M}
+function rsvpFind(M,name){return Object.values(M).find(x=>rsvpSame(x.n,name))}
+async function rsvpSet(k,ev,name,val){const me=FB.auth.currentUser;const who='Coach '+((COACH_NAME[(me&&me.email||'').toLowerCase()]||'').split(' ')[0]||'');
+  const FV=firebase.firestore.FieldValue;const fam=PZ.members.filter(m=>m.status==='ok').find(m=>(m.players||[]).some(p=>splitNames(p).some(q=>rsvpSame(q,name))));
+  const ops=[];
+  if(fam){const pn=fam.players.find(p=>rsvpSame(p,name))||fam.players.find(p=>splitNames(p).some(q=>rsvpSame(q,name)));ops.push(FB.fs.doc(`teams/${k}/rsvp/${fam.id}`).set({r:{[ev]:{[pn]:val||''}},cb:{[ev]:{[pn]:val?who:''}}},{merge:true}))}
+  const cd=PZ.rsvp._coach;const old=cd&&cd.r&&cd.r[ev]?Object.keys(cd.r[ev]).filter(p=>rsvpSame(p,name)):[];
+  if(fam){if(old.length)ops.push(FB.fs.doc(`teams/${k}/rsvp/_coach`).set({r:{[ev]:Object.fromEntries(old.map(p=>[p,'']))},cb:{[ev]:Object.fromEntries(old.map(p=>[p,'']))}},{merge:true}))}
+  else ops.push(FB.fs.doc(`teams/${k}/rsvp/_coach`).set({by:'Coaches',at:Date.now(),r:{[ev]:{[name]:val||''}},cb:{[ev]:{[name]:val?who:''}}},{merge:true}));
+  await Promise.all(ops)}
 let RSVPV=(()=>{try{return localStorage.getItem('rsvpv')||'game'}catch(e){return 'game'}})();
 const PZ={k:null,members:[],posts:[],rsvp:{},off:[]};
 function subParents(k){if(PZ.k===k)return;PZ.off.forEach(f=>f());PZ.off=[];PZ.k=k;PZ.members=[];PZ.posts=[];PZ.rsvp={};
@@ -159,7 +177,7 @@ function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div c
      <h3 class="pbg" style="margin-top:16px">Join requests ${pend.length?`(${pend.length})`:''}</h3>
      ${pend.length?pend.map(m=>`<div class="mrow"><div><b>${esc(m.name)}</b> <span class="small">${esc(m.rel||'')} of ${esc((m.players||[]).join(', '))}</span><div class="small">${esc(m.email||'')}${m.phone?' · '+esc(m.phone):''}</div>${(m.players||[]).some(p=>!roster.some(r=>r.toLowerCase()===p.toLowerCase()))?'<div class="small" style="color:var(--bad)">Player name doesn’t match the roster — double-check.</div>':''}</div><div class="btnrow" style="margin:0"><button class="btn sm" data-ok="${esc(m.id)}">Approve</button><button class="btn ghost sm" data-no="${esc(m.id)}">Decline</button></div></div>`).join(''):'<p class="small">No one waiting.</p>'}
      <h3 class="pbg">Families (${ok.length})</h3>
-     ${ok.length?ok.sort((a,b)=>(a.players||[''])[0].localeCompare((b.players||[''])[0])).map(m=>`<div class="mrow"><div><b>${esc((m.players||[]).join(', '))}</b> <span class="small">· ${esc(m.name)} (${esc(m.rel||'')})</span><div class="small">${esc(m.email||'')}${m.phone?' · <a href="tel:'+esc(m.phone)+'">'+esc(m.phone)+'</a>':''}</div></div><button class="btn ghost sm" data-rm="${esc(m.id)}">Remove</button></div>`).join(''):'<p class="small">Nobody yet — share the link with your parents group.</p>'}
+     ${ok.length?ok.sort((a,b)=>(a.players||[''])[0].localeCompare((b.players||[''])[0])).map(m=>`<div class="mrow"><div><b>${esc((m.players||[]).join(', '))}</b> <span class="small">· ${esc(m.name)} (${esc(m.rel||'')})</span><div class="small">${esc(m.email||'')}${m.phone?' · <a href="tel:'+esc(m.phone)+'">'+esc(m.phone)+'</a>':''}</div></div><span style="display:flex;gap:4px;flex-shrink:0"><button class="btn ghost sm" data-kid="${esc(m.id)}">Edit players</button><button class="btn ghost sm" data-rm="${esc(m.id)}">Remove</button></span></div>${KIDEDIT===m.id?`<div class="mrow" style="display:block"><label class="small" for="kidIn">Players for ${esc(m.name)}, one per line or separated by commas (first and last name):</label><textarea id="kidIn" rows="3" style="width:100%;margin-top:4px">${esc((m.players||[]).flatMap(splitNames).sort((x,y)=>(y.indexOf(' ')>0)-(x.indexOf(' ')>0)).filter((x,i,a)=>!a.slice(0,i).some(y=>rsvpSame(y,x))).join('\n'))}</textarea><div class="btnrow" style="margin-top:6px"><button class="btn sm" data-kidsave="${esc(m.id)}">Save</button><button class="btn ghost sm" data-kid="${esc(m.id)}">Cancel</button><span class="small" id="kidMsg">Their old replies carry over to the new names.</span></div></div>`:''}`).join(''):'<p class="small">Nobody yet — share the link with your parents group.</p>'}
      ${roster.length?`<div class="small" style="margin-top:8px"><b>No family signed up yet:</b> ${roster.filter(r=>!ok.some(m=>(m.players||[]).some(p=>p.toLowerCase()===r.toLowerCase()))).map(esc).join(', ')||'everyone’s in ✔'}</div>`:''}
    </div>
    <div class="panel"><h2>Post to parents <span class="r">news · picture day · league</span></h2>
@@ -177,9 +195,11 @@ function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div c
    </div>
    <div class="panel"><h2>Who’s coming <span class="r">from parents’ RSVPs</span></h2>
      <div class="btnrow" style="margin:0 0 10px"><button class="btn sm ${RSVPV==='game'?'':'ghost'}" data-rv="game">🏀 Games (${nG})</button><button class="btn sm ${RSVPV!=='game'?'':'ghost'}" data-rv="practice">Practices (${nP})</button></div>
-     ${evs.length?evs.map(e=>{const c={y:[],m:[],n:[]};Object.values(PZ.rsvp).forEach(d=>{const r=d.r&&d.r[e.id];if(r)Object.entries(r).forEach(([p,s])=>c[s]&&c[s].push(p))});const no=roster.filter(r=>![...c.y,...c.m,...c.n].some(p=>p.toLowerCase()===r.toLowerCase()));
-       return `<div class="mrow" style="display:block"><b>${e.type==='game'?'Game '+(e.ha==='HOME'?'vs ':'@ ')+esc(e.oppShort):'Practice'}</b> <span class="small">${fmtD(e.date)} · ${t12x(e.start)}</span>
-        <div class="small"><span style="color:var(--ok)">✔ ${c.y.length}</span> ${c.y.map(esc).join(', ')}</div>${c.m.length?`<div class="small"><span style="color:#c98a12">? ${c.m.length}</span> ${c.m.map(esc).join(', ')}</div>`:''}${c.n.length?`<div class="small"><span style="color:var(--bad)">✕ ${c.n.length}</span> ${c.n.map(esc).join(', ')}</div>`:''}${no.length?`<div class="small">No reply: ${no.map(esc).join(', ')}</div>`:''}</div>`}).join(''):`<p class="small">No upcoming ${RSVPV==='game'?'games':'practices'} on the schedule yet.</p>`}
+     <p class="small" style="margin:0 0 8px">Got a text or a heads-up in person? Tap <b>Mark players</b> and set it yourself. It shows up in that family’s app too, and they can still change it.</p>
+     ${evs.length?evs.map(e=>{const M=rsvpMerged(e.id),c={y:[],m:[],n:[]};Object.values(M).forEach(x=>c[x.s]&&c[x.s].push(x.n+(x.coach?' *':'')));const no=roster.filter(r=>!rsvpFind(M,r));const open=RSVPEDIT===e.id;
+       return `<div class="mrow" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b>${e.type==='game'?'Game '+(e.ha==='HOME'?'vs ':'@ ')+esc(e.oppShort):'Practice'}</b> <span class="small">${fmtD(e.date)} · ${t12x(e.start)}</span></div><button class="btn sm ${open?'':'ghost'}" data-rme="${esc(e.id)}">${open?'Done':'✎ Mark players'}</button></div>
+        <div class="small"><span style="color:var(--ok)">✔ ${c.y.length}</span> ${c.y.map(esc).join(', ')}</div>${c.m.length?`<div class="small"><span style="color:#c98a12">? ${c.m.length}</span> ${c.m.map(esc).join(', ')}</div>`:''}${c.n.length?`<div class="small"><span style="color:var(--bad)">✕ ${c.n.length}</span> ${c.n.map(esc).join(', ')}</div>`:''}${no.length?`<div class="small">No reply: ${no.map(esc).join(', ')}</div>`:''}
+        ${open?`<div style="margin-top:8px;border-top:1px solid var(--line,#ddd);padding-top:6px">${roster.map(r=>{const x=rsvpFind(M,r),v=x?x.s:'';const ee=esc(e.id),rr=esc(r);return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0"><span>${esc(r)}${x&&x.coach?` <span class="small">· set by ${esc(x.coach)}</span>`:''}</span><span style="display:flex;gap:4px;flex-shrink:0"><button class="btn sm ${v==='y'?'':'ghost'}" data-rset="${ee}" data-rp="${rr}" data-rv2="y">Going</button><button class="btn sm ${v==='m'?'':'ghost'}" data-rset="${ee}" data-rp="${rr}" data-rv2="m">Maybe</button><button class="btn sm ${v==='n'?'':'ghost'}" data-rset="${ee}" data-rp="${rr}" data-rv2="n">Out</button></span></div>`}).join('')}<div class="small" id="rsMsg" style="margin-top:4px">Tap the same answer again to clear it.</div></div>`:''}</div>`}).join(''):`<p class="small">No upcoming ${RSVPV==='game'?'games':'practices'} on the schedule yet.</p>`}
    </div>
    <div class="panel"><h2>Team info for parents <span class="r">shows on their Team tab</span></h2>
      <textarea class="big" id="paInfo" placeholder="Snack schedule, what to bring, uniform care, how to reach the coaches…">${esc((TINFO[k]||{}).info||'')}</textarea>
@@ -200,6 +220,18 @@ function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div c
   const _me=(FB.auth.currentUser&&COACH_NAME[(FB.auth.currentUser.email||'').toLowerCase()])||(st(k).coach||t.coach).split('/')[0].trim();
   const invite=`${t.name} ${t.grade||''} parents — our team app is live! Schedule, practice changes, picture day, RSVPs and game-day alerts, all in one place.\n\n1) Open: ${url}\n2) Sign in, fill in your name and your player's name, and tap "Ask to join." I'll approve you.\n3) Once approved, tap the "Me" tab, then "Turn on alerts," then "Allow."\n\nOPTIONAL: add it to your Home Screen so it opens like an app.\niPhone users: you need this step to get alerts. Add it first, then sign in from the new icon.\niPhone (Safari): tap Share (the square with the up arrow; or ••• next to the address bar, then Share) → "Add to Home Screen" → leave "Open as Web App" on → "Add."\nAndroid (Chrome): tap ⋮ (top right) → "Add to Home screen" (or "Install app") → "Install."\n\n— Coach ${_me.split(' ')[0]}`;
   $('paShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:t.short+' team app',text:invite,url});else{await navigator.clipboard.writeText(invite);$('paMsg').textContent='Invite copied.'}}catch(e){}};
+  document.querySelectorAll('[data-kid]').forEach(b=>b.onclick=()=>{KIDEDIT=KIDEDIT===b.dataset.kid?null:b.dataset.kid;renderAll()});
+  document.querySelectorAll('[data-kidsave]').forEach(b=>b.onclick=async()=>{const id=b.dataset.kidsave;const m=PZ.members.find(x=>x.id===id);if(!m)return;
+    const names=$('kidIn').value.split(/\n|,/).map(x=>x.trim()).filter(Boolean).filter((x,i,a)=>!a.slice(0,i).some(y=>rsvpSame(y,x)));if(!names.length){$('kidMsg').textContent='Add at least one player.';return}
+    b.disabled=true;$('kidMsg').textContent='Saving…';
+    try{const FV=firebase.firestore.FieldValue;await FB.fs.doc(`teams/${k}/members/${id}`).set({players:names},{merge:true});
+      // carry old replies (e.g. "Dominic & Jaxon") over to the new names, then drop the old keys
+      const d=PZ.rsvp[id];if(d&&d.r){const r={};for(const [ev,o] of Object.entries(d.r)){const nx={};for(const [p0,v] of Object.entries(o||{})){if(names.includes(p0))continue;nx[p0]='';for(const q of splitNames(p0)){const n=names.find(x=>rsvpSame(x,q));if(n&&!(o[n]))nx[n]=v}}if(Object.keys(nx).length)r[ev]=nx}
+        if(Object.keys(r).length)await FB.fs.doc(`teams/${k}/rsvp/${id}`).set({r},{merge:true})}
+      KIDEDIT=null;renderAll()}catch(err){b.disabled=false;$('kidMsg').textContent='Didn’t save ('+(err&&err.code||'error')+').'}});
+  document.querySelectorAll('[data-rme]').forEach(b=>b.onclick=()=>{RSVPEDIT=RSVPEDIT===b.dataset.rme?null:b.dataset.rme;renderAll()});
+  document.querySelectorAll('[data-rset]').forEach(b=>b.onclick=async()=>{const ev=b.dataset.rset,p=b.dataset.rp,v=b.dataset.rv2;const x=rsvpFind(rsvpMerged(ev),p);const val=x&&x.s===v?'':v;b.disabled=true;
+    try{await rsvpSet(k,ev,p,val)}catch(err){const m=$('rsMsg');if(m)m.textContent='Didn’t save ('+(err&&err.code||'error')+'). Try again.';b.disabled=false}});
   document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{RSVPV=b.dataset.rv;try{localStorage.setItem('rsvpv',RSVPV)}catch(e){}renderAll()});
   $('paCopy').onclick=async()=>{try{await navigator.clipboard.writeText(invite);$('paMsg').textContent='Invite text copied — paste it in your parents group text.'}catch(e){$('paMsg').textContent=invite}};
   document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>db.doc(`teams/${k}/members/${b.dataset.ok}`).update({status:'ok',okBy:me,okAt:Date.now()}));

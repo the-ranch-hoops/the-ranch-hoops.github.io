@@ -105,7 +105,14 @@ function render(){if(!st.member||st.member.status!=='ok')return;
 function events(){return ((st.feed&&st.feed.events)||[]).slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))}
 function myPlayers(){return (st.member&&st.member.players)||[]}
 function rsvpOf(ev,pl){const d=st.rsvp[st.user.uid];return d&&d.r&&d.r[ev]&&d.r[ev][pl]||''}
-function counts(ev){const c={y:[],m:[],n:[]};Object.values(st.rsvp).forEach(d=>{const r=d.r&&d.r[ev];if(r)Object.entries(r).forEach(([p,s])=>{if(c[s])c[s].push(p)})});return c}
+function sameP(a,b){a=String(a||'').trim().toLowerCase();b=String(b||'').trim().toLowerCase();return !!a&&(a===b||a.split(' ')[0]===b.split(' ')[0]&&(a.indexOf(' ')<0||b.indexOf(' ')<0))}
+function splitN(p){return String(p||'').split(/\s*(?:&|\+|\/|,|\band\b)\s*/i).map(x=>x.trim()).filter(Boolean)}
+function counts(ev){const c={y:[],m:[],n:[]},seen=[],T=[];
+  Object.entries(st.rsvp).forEach(([id,d])=>{const r=d.r&&d.r[ev];if(r)Object.entries(r).forEach(([p0,s])=>splitN(p0).forEach(p=>T.push({p,s,co:id==='_coach'})))});
+  // family answers before the coaches' sheet; full names before first-name-only
+  T.sort((a,b)=>(a.co-b.co)||((b.p.indexOf(' ')>0)-(a.p.indexOf(' ')>0)));
+  T.forEach(({p,s})=>{if(c[s]&&!seen.some(x=>sameP(x,p))){seen.push(p);c[s].push(p)}});return c}
+function coachSet(ev,pl){const d=st.rsvp[st.user.uid];return d&&d.cb&&d.cb[ev]&&d.cb[ev][pl]||''}
 function evTitle(e){return e.type==='game'?`${e.ha==='HOME'?'vs':'@'} ${esc(e.oppShort||e.opp)}`:e.type==='practice'?'Practice':esc(e.title||'Team event')}
 function evWhere(e){return e.type==='game'?[e.gym,e.court?'Court '+e.court:''].filter(Boolean).join(' · '):(e.loc||'')}
 function resultOf(e){if(e.us==null||e.us===''||e.them==null||e.them==='')return null;const u=+e.us,o=+e.them;return {u,o,c:u>o?'W':u<o?'L':'T'}}
@@ -173,14 +180,14 @@ function openEvent(id){const e=events().find(x=>x.id===id);if(!e)return;
       ${e.type==='game'?`<dt>Jersey</dt><dd>${jersey(e,true)}<div class="small mute" style="margin-top:4px">We’re the ${e.ha==='HOME'?'home team, so we wear the light side':'away team, so we wear the dark side'}. Undershirts are optional: ${e.ha==='HOME'?'if worn, they must match the light side ('+esc(TM.light||'light')+')':'white or '+esc(e.jersey||'the jersey color')} — the whole team should match.</div></dd>${e.court?`<dt>Court</dt><dd><b style="font-size:18px">Court ${esc(e.court)}</b></dd>`:''}${e.opp?`<dt>Opponent</dt><dd>${esc(e.opp)}${e.oppRec?` <span class="mute">(${esc(e.oppRec)})</span>`:''}</dd>`:''}`:''}
       ${e.note?`<dt>Note</dt><dd>${esc(e.note)}</dd>`:''}</dl>
      <div class="row">${where?`<a class="btn alt" href="${mapUrl((where||'')+' '+(TM.city||'CA'))}" target="_blank" rel="noopener">📍 Directions</a>`:''}<button class="btn alt" id="eIcs">📅 Add to calendar</button></div>
-     ${!past&&!e.cancelled?`<div class="h">Can you make it?</div>${myPlayers().map(p=>{const s=rsvpOf(e.id,p);return `<div class="rsvp"><div class="who">${esc(p)}</div><div class="seg"><button class="y ${s==='y'?'on':''}" data-p="${esc(p)}" data-s="y">Going</button><button class="m ${s==='m'?'on':''}" data-p="${esc(p)}" data-s="m">Maybe</button><button class="n ${s==='n'?'on':''}" data-p="${esc(p)}" data-s="n">Can’t go</button></div></div>`}).join('')}
+     ${!past&&!e.cancelled?`<div class="h">Can you make it?</div>${myPlayers().map(p=>{const s=rsvpOf(e.id,p);return `<div class="rsvp"><div class="who">${esc(p)}${coachSet(e.id,p)?`<div class="small mute">${esc(coachSet(e.id,p))} marked this</div>`:''}</div><div class="seg"><button class="y ${s==='y'?'on':''}" data-p="${esc(p)}" data-s="y">Going</button><button class="m ${s==='m'?'on':''}" data-p="${esc(p)}" data-s="m">Maybe</button><button class="n ${s==='n'?'on':''}" data-p="${esc(p)}" data-s="n">Can’t go</button></div></div>`}).join('')}
       <div class="avail"><div><b style="color:var(--ok)">Going ${c.y.length}</b>${c.y.map(esc).join('<br>')||'<span class="mute">—</span>'}</div><div><b style="color:var(--maybe)">Maybe ${c.m.length}</b>${c.m.map(esc).join('<br>')||'<span class="mute">—</span>'}</div><div><b style="color:var(--bad)">Can’t ${c.n.length}</b>${c.n.map(esc).join('<br>')||'<span class="mute">—</span>'}</div></div>`:''}
      <button class="btn full alt" id="eX" style="margin-top:16px">Close</button></div>`;
     bg.querySelector('#eX').onclick=()=>bg.remove();bg.onclick=ev=>{if(ev.target===bg)bg.remove()};
     bg.querySelector('#eIcs').onclick=()=>downloadIcs([e],evTitle(e).replace(/&[^;]+;/g,''));
     bg.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{const p=b.dataset.p,s=b.dataset.s;const cur=rsvpOf(e.id,p);const val=cur===s?'':s;
-      const d=st.rsvp[st.user.uid]=st.rsvp[st.user.uid]||{r:{}};d.r=d.r||{};d.r[e.id]=d.r[e.id]||{};if(val)d.r[e.id][p]=val;else delete d.r[e.id][p];draw();
-      try{await FB.fs.doc(`teams/${K}/rsvp/${st.user.uid}`).set({by:st.member.name,at:Date.now(),r:{[e.id]:{[p]:val?val:firebase.firestore.FieldValue.delete()}}},{merge:true})}catch(x){toast('Didn’t save — check your connection.')}})};
+      const d=st.rsvp[st.user.uid]=st.rsvp[st.user.uid]||{r:{}};d.r=d.r||{};d.r[e.id]=d.r[e.id]||{};if(val)d.r[e.id][p]=val;else delete d.r[e.id][p];draw();if(d.cb&&d.cb[e.id])delete d.cb[e.id][p];
+      try{await FB.fs.doc(`teams/${K}/rsvp/${st.user.uid}`).set({by:st.member.name,at:Date.now(),r:{[e.id]:{[p]:val?val:firebase.firestore.FieldValue.delete()}},cb:{[e.id]:{[p]:firebase.firestore.FieldValue.delete()}}},{merge:true})}catch(x){toast('Didn’t save — check your connection.')}})};
   draw()}
 function icsEsc(s){return String(s||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n')}
 function icsDT(date,hm){return date.replace(/-/g,'')+'T'+(hm||'00:00').replace(':','')+'00'}
