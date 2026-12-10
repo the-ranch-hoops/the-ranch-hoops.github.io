@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796913841"></script>
-<script src="../app/fb.js?v=1796913841"></script>
+<script src="../app/firebase-config.js?v=1796916406"></script>
+<script src="../app/fb.js?v=1796916406"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -524,7 +524,7 @@ function checks(k){
     if(q<Q){if(a!==5){ok=false;out.push(`Q${q} has ${a} on the court (needs 5)`)}}
     else{if(a!==5){ok=false;out.push(`Q${q} starts with ${a} (needs 5)`)}if(b!==5){ok=false;out.push(`Q${q} after the ${T(k).fmt.sub} sub has ${b} (needs 5)`)}}
   }
-  const named=s.roster.map((p,i)=>i).filter(i=>s.roster[i].n);const big=named.length>=7;const tips=[];
+    const named=s.roster.map((p,i)=>i).filter(i=>s.roster[i].n&&Array.from({length:Q},(_,q)=>cellOf(k,i,q+1)).some(Boolean));const big=named.length>=7;const tips=[];
   named.forEach(i=>{const nm=s.roster[i].n;let full=0,part=0,fullBefore=0;
     for(let q=1;q<=Q;q++){const c=cellOf(k,i,q);if(c==='X'){full++;if(q<Q)fullBefore++}else if(c)part++}
     if(full<2){out.push(`${nm} has only ${full} full quarter${full===1?'':'s'} (league minimum is 2 — rule 5a)`)}
