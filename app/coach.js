@@ -284,15 +284,15 @@ async function importHub(file){const m=$('paImpM');if(!file)return;m.textContent
     m.textContent=` Done — ${n} items moved over. Reloading…`;setTimeout(()=>location.reload(),1200)}catch(e){m.textContent=' Import failed: '+(e.message||e.code)}}
 
 /* ---------- One-time: add "Rock" to the Buffs playbook and to tonight's (12/9) Buffs practice ---------- */
-const ROCK={id:'rock',name:'Rock',series:'Buffs playbook',teams:['buf'],tags:['Sets / plays','Ball screens','Spacing'],
- text:`Rock = a side-by-side double screen (a wall) at the top of the key for the 1. Call it from either side; same rules.
+const ROCK={id:'rock',name:'Boulder',series:'Buffs playbook',teams:['buf'],tags:['Sets / plays','Ball screens','Spacing'],
+ text:`Boulder = a side-by-side double screen (a wall) at the top of the key for the 1. Call it from either side; same rules.
 SET IT: 4 and 5 stand shoulder to shoulder a step above the 3-point line at the top of the key, facing the side the ball is on. Wide base, hands in, don't move. 2 and 3 in the corners.
 1: walk your man right into the wall, wait for it to be set, then come off shoulder-to-shoulder (no gap) and get downhill.
 SCREENERS: the first one 1 passes ROLLS hard to the rim, hands up. The second one POPS to the top for the reset.
 1's READS, in order: layup → hit the roller → kick to the corner whose man helped → back to the popper.
-FLOW: no shot? Popper swings it and we go straight into whatever offense is called (Motion, 5-Out, 14, Radish/Lettuce). Rock just starts the possession.`,
+FLOW: no shot? Popper swings it and we go straight into whatever offense is called (Motion, 5-Out, 14, Radish/Lettuce). Boulder just starts the possession.`,
  dg:{ph:[
-  {n:'Set the Rock (wall at the top)',ball:'1',p:{'1':[395,345],'2':[465,40],'3':[35,40],'4':[232,278],'5':[272,278]},
+  {n:'Set the Boulder (wall at the top)',ball:'1',p:{'1':[395,345],'2':[465,40],'3':[35,40],'4':[232,278],'5':[272,278]},
    L:[{t:'s',f:'4',a:[[232,278],[236,290]]},{t:'s',f:'5',a:[[272,278],[276,290]]}]},
   {n:'1 comes off shoulder-to-shoulder, downhill',ball:'1',p:{'1':[395,345],'2':[465,40],'3':[35,40],'4':[232,278],'5':[272,278]},
    L:[{t:'d',f:'1',a:[[395,345],[300,318],[205,300],[160,215]]},{t:'c',f:'5',a:[[272,278],[255,180],[250,80]]},{t:'c',f:'4',a:[[232,278],[250,330],[300,340]]}]},
@@ -326,8 +326,8 @@ function seedRock(){try{
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedRock,2500)});
 
 /* ---------- One-time: add "Scissors" and rework tonight's (12/9) Buffs plan ---------- */
-const SCISSORS={id:'scissors',name:'Scissors',series:'Buffs playbook',teams:['buf'],tags:['Sets / plays','Passing','Spacing'],
- text:`Scissors = pass into the high post, then two cutters scissor off him.
+const SCISSORS={id:'scissors',name:'Ralphie',series:'Buffs playbook',teams:['buf'],tags:['Sets / plays','Passing','Spacing'],
+ text:`Ralphie = pass into the high post, then two cutters scissor off him.
 SET IT: 5 flashes to the high post (free-throw line). 1 at the top, 2 on the right wing, 3 on the left wing, 4 on the weak-side block.
 ENTRY: 1 passes to 5 and is the FIRST cutter: step away, then cut hard off 5's shoulder to the basket.
 2 is the SECOND cutter: wait a beat for 1 to go by, then cut off 5's other shoulder. Both cutters brush shoulders with 5 so their defenders get stuck on him.
@@ -366,3 +366,18 @@ function seedScissors(){try{
   it.plan=P;savePr(id);localStorage.setItem('seed.sc1','1');if(typeof renderAll==='function')renderAll();
 }catch(e){console.log('seedScissors',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedScissors,4000)});
+
+/* ---------- One-time: Buffs names — Rock is "Boulder", Scissors is "Ralphie" ---------- */
+function seedRename(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.ren1'))return;
+  if(!S.plays||!S.plays.rock||!S.plays.scissors){setTimeout(seedRename,2000);return}
+  const fix=(id,from,to)=>{const p=S.plays[id];if(!p||p.name===to)return;const re=new RegExp('\\b'+from+'\\b','g');
+    const n=JSON.parse(JSON.stringify(p));n.name=to;n.text=String(n.text||'').replace(re,to);if(n.dg&&n.dg.ph)n.dg.ph.forEach(ph=>{if(ph.n)ph.n=ph.n.replace(re,to)});n.updatedAt=Date.now();
+    S.plays[id]=n;ls('plays',S.plays);db.doc('plays/'+id).set(n).catch(()=>{})};
+  fix('rock','Rock','Boulder');fix('scissors','Scissors','Ralphie');
+  // practice-plan notes that mention the old names
+  Object.entries(S.prs).forEach(([id,it])=>{if(!id.startsWith('buf_')||!it.plan)return;let ch=false;
+    it.plan.forEach(b=>{if(b.note){const t=b.note.replace(/\bRock\b/g,'Boulder').replace(/\bScissors\b/g,'Ralphie');if(t!==b.note){b.note=t;ch=true}}});if(ch)savePr(id)});
+  localStorage.setItem('seed.ren1','1');if(typeof renderAll==='function')renderAll();
+}catch(e){console.log('seedRename',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedRename,6000)});
