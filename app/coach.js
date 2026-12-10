@@ -292,3 +292,45 @@ function seedRock(){try{
   localStorage.setItem('seed.rock2','1');if(typeof renderAll==='function')renderAll();
 }catch(e){console.log('seedRock',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedRock,2500)});
+
+/* ---------- One-time: add "Scissors" and rework tonight's (12/9) Buffs plan ---------- */
+const SCISSORS={id:'scissors',name:'Scissors',series:'Buffs playbook',teams:['buf'],tags:['Sets / plays','Passing','Spacing'],
+ text:`Scissors = pass into the high post, then two cutters scissor off him.
+SET IT: 5 flashes to the high post (free-throw line). 1 at the top, 2 on the right wing, 3 on the left wing, 4 on the weak-side block.
+ENTRY: 1 passes to 5 and is the FIRST cutter: step away, then cut hard off 5's shoulder to the basket.
+2 is the SECOND cutter: wait a beat for 1 to go by, then cut off 5's other shoulder. Both cutters brush shoulders with 5 so their defenders get stuck on him.
+5: catch, face the basket, chin the ball. Hand off or pass to the open cutter. Both covered? Turn and score, or kick to 3.
+FLOW: no shot? 1 and 2 fill back out to the wing and the top, and we go straight into whatever offense is called.`,
+ dg:{ph:[
+  {n:'Set it: 5 flashes to the high post',ball:'1',p:{'1':[250,300],'2':[447,188],'3':[55,180],'4':[175,85],'5':[330,120]},
+   L:[{t:'c',f:'5',a:[[330,120],[290,170],[250,205]]}]},
+  {n:'Entry: 1 passes to 5 and cuts first',ball:'1',p:{'1':[250,300],'2':[447,188],'3':[55,180],'4':[175,85],'5':[250,205]},
+   L:[{t:'p',f:'1',to:'5',a:[[250,300],[250,212]]},{t:'c',f:'1',a:[[250,300],[290,250],[278,200],[290,90]]}]},
+  {n:'2 cuts second, off 5’s other shoulder',ball:'5',p:{'1':[290,90],'2':[447,188],'3':[55,180],'4':[175,85],'5':[250,205]},
+   L:[{t:'c',f:'2',a:[[447,188],[330,245],[222,220],[205,100]]},{t:'p',f:'5',to:'2',a:[[250,205],[215,120]]},{t:'p',f:'5',to:'1',a:[[250,205],[288,100]]}]},
+  {n:'No shot: fill out and go into our offense',ball:'5',p:{'1':[290,90],'2':[205,100],'3':[55,180],'4':[175,85],'5':[250,205]},
+   L:[{t:'c',f:'1',a:[[290,90],[400,120],[447,188]]},{t:'c',f:'2',a:[[205,100],[180,220],[250,300]]},{t:'p',f:'5',to:'2',a:[[250,205],[250,292]]}]}
+ ]}};
+function seedScissors(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.sc1'))return;
+  if(!S.plays||!S.plays.rock){setTimeout(seedScissors,1500);return}
+  let sc=Object.values(S.plays).find(p=>/scissor/i.test(p.name||'')&&(p.teams||[]).includes('buf'));
+  if(!sc){sc=Object.assign({},SCISSORS,{by:me||'Niko Sirios',at:Date.now(),updatedAt:Date.now()});S.plays.scissors=sc;ls('plays',S.plays);db.doc('plays/scissors').set(JSON.parse(JSON.stringify(sc))).catch(()=>{})}
+  const date='2026-12-09';if(ymd(new Date())>date){localStorage.setItem('seed.sc1','1');return}
+  const id=Object.keys(S.prs).find(k=>k.startsWith('buf_'+date));const it=id&&S.prs[id];
+  if(!it||!it.plan||!it.plan.some(b=>b.d==='play:rock')){setTimeout(seedScissors,2000);return}
+  if(it.plan.some(b=>b.d==='play:'+sc.id)){localStorage.setItem('seed.sc1','1');return}
+  const len=minsBetween(it.start,it.end)||60;
+  let P=it.plan.filter(b=>!/big-?man jobs/i.test(DRX(b.d).n||'')&&b.d!=='jobs');
+  const ri=P.findIndex(b=>b.d==='play:rock');const rock=P[ri];
+  rock.note='Rep Rock both sides: 5-on-0 walk-through, then live 5-on-5. Finish every rep by flowing into an offense.';
+  P.splice(ri+1,0,{cat:'shell',d:'play:'+sc.id,m:8,note:'Rep Scissors both sides, walk-through then live. Same finish: flow straight into an offense.'});
+  const lay=P.find(b=>/speed layups/i.test(DRX(b.d).n||''));const ala=P.find(b=>/alabama/i.test(DRX(b.d).n||'')||b.cat==='comp');
+  if(ala)ala.note='If another team is in the gym, make this a scrimmage instead. Start possessions with Rock or Scissors.';
+  let left=len-P.reduce((a,b)=>a+(+b.m||0),0);
+  if(left>0&&lay){const g=Math.min(left,Math.max(0,10-lay.m));lay.m+=g;left-=g}
+  if(left>0&&ala){ala.m+=left;left=0}
+  if(left<0)for(const b of P.filter(b=>b.cat==='fund').sort((a,c)=>c.m-a.m)){if(left>=0)break;const cut=Math.min(-left,Math.max(0,b.m-5));b.m-=cut;left+=cut}
+  it.plan=P;savePr(id);localStorage.setItem('seed.sc1','1');if(typeof renderAll==='function')renderAll();
+}catch(e){console.log('seedScissors',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedScissors,4000)});
