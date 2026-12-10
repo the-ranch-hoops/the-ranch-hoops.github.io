@@ -64,12 +64,14 @@ function hbarInit(){if(document.getElementById('hbar'))return;
 function hbarSync(){const b=document.getElementById('hbar');if(!b)return;const inMore=['notes','playbook','season','drills'].includes(view);b.querySelectorAll('[data-hv]').forEach(x=>x.classList.toggle('on',x.dataset.hv===view||(x.dataset.hv==='more'&&inMore)))}
 function hbarMore(){const ov=document.createElement('div');ov.className='hmore';const pv=document.getElementById('hubParent');
   ov.innerHTML=`<div class="hms"><div class="grab"></div>${[['playbook','📋 Playbook'],['notes','📝 Work-on notes'],['season','🏆 Season & standings'],['drills','🏀 Drill library']].map(([k,l])=>`<button data-mv="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}
+    <button data-act="ask">✨ Ask Claude</button>
     <button data-act="ideas">💡 Ideas for the Hub${IDEAS.open()?` <span class="pbadge">${IDEAS.open()}</span>`:''}</button>
     <button data-act="push">🔔 ${typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('hubpush')?'Alerts are on for this phone':'Turn on alerts on this phone'}</button><hr><a href="${pv?pv.href:'#'}" target="_blank" rel="noopener">👀 ${esc(T().short)} parent view</a><button data-act="rf">↻ Refresh</button><button data-act="out" style="color:#b3261e">Sign out</button><button data-act="x" class="cl">Close</button></div>`;
   document.body.appendChild(ov);const close=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)close()};
   ov.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{view=b.dataset.mv;ls('view',view);close();renderAll();window.scrollTo(0,0)});
   ov.querySelector('[data-act="rf"]').onclick=()=>location.reload();
   ov.querySelector('[data-act="ideas"]').onclick=()=>{close();ideasOpen()};
+  ov.querySelector('[data-act="ask"]').onclick=()=>{close();askOpen()};
   ov.querySelector('[data-act="push"]').onclick=async e=>{const b=e.currentTarget;
     if(!FB.msg){b.textContent=(/iPhone|iPad/.test(navigator.userAgent)&&!(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches))?'Add the Hub to your Home Screen first, then open it from there':'This browser can’t do alerts';return}
     // iPhone only shows the Allow prompt if it's asked first thing on the tap, before any other waiting.
@@ -116,3 +118,44 @@ function ideasDraw(){const box=document.getElementById('idList');if(!box)return;
   box.querySelectorAll('[data-idone]').forEach(b=>b.onclick=()=>ideasSave(IDEAS.list.map(x=>x.id===b.dataset.idone?Object.assign({},x,{done:!x.done}):x)).catch(()=>{}));
   box.querySelectorAll('[data-idel]').forEach(b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Delete?';return}ideasSave(IDEAS.list.filter(x=>x.id!==b.dataset.idel)).catch(()=>{})})}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(ideasStart,1500)});
+
+
+/* ---------- Ask Claude: bundle the team's details with a question, copy it, open Claude ---------- */
+function askContext(k,opt){const t=T(k),s=st(k),Q=nQ(k),L=qLen(k),f=t.fmt,out=[];
+  out.push(`I coach the ${t.name} (${t.div}) in the Murrieta Valley Youth Basketball league (MVYB).`);
+  if(opt.rules)out.push(`League format: ${Q} quarters of ${L} minutes, 5 on the court. Rules: ${f.rules}. ${f.note||''}${f.sub?` The only in-game sub is in Q${Q} at ${f.sub}.`:''}${f.maxQ?` The ${f.maxQ}-quarter maximum only applies when 7 or more players are there; with 6 or fewer, players can play every quarter.`:''}${f.b2b?' Nobody sits two quarters in a row.':''}`);
+  const R=s.roster.map((p,i)=>({p,i})).filter(x=>x.p.n);
+  if(opt.roster)out.push(`Roster (${R.length}): `+R.map(x=>`${x.p.n}${x.p.num?' #'+x.p.num:''}`).join(', ')+'.');
+  if(opt.rot&&!s.sample){const lab=c=>c==='X'?'plays':c==='O'?`starts, subs out at ${f.sub}`:c==='I'?`subs in at ${f.sub}`:'sits';
+    out.push(`Current planned rotation${s.game&&s.game.opp?` (for ${s.game.date} vs ${s.game.opp})`:''}:\n`+R.map(x=>`- ${x.p.n}: `+Array.from({length:Q},(_,q)=>`Q${q+1} ${lab(cellOf(k,x.i,q+1))}`).join(', ')+` = ${fmtM(mins(k,x.i))} min`).join('\n'))}
+  if(opt.mins&&typeof seasonMins==='function'){const SM=seasonMins(k);const lines=R.filter(x=>SM[x.p.n]).map(x=>`${x.p.n} ${fmtM(SM[x.p.n].min)} min in ${SM[x.p.n].g} game${SM[x.p.n].g===1?'':'s'}`);if(lines.length)out.push('Season minutes so far: '+lines.join('; ')+'.')}
+  if(opt.sched){const today=ymd(new Date());const up=G(k).filter(g=>gYmd(g)>=today).slice(0,3);if(up.length)out.push('Next games: '+up.map(g=>`${g.date}${g.time?' '+g.time:''} ${g.ha==='HOME'?'vs':'@'} ${oppShort(g)}`).join('; ')+'.')}
+  if(opt.notes&&s.notes){const N=Object.entries(s.notes).filter(([,v])=>v).map(([n,v])=>`${n}: ${v}`);if(N.length)out.push('My notes on players: '+N.join(' | '))}
+  return out.join('\n\n')}
+function askOpen(){if(typeof ideasCss==='function')ideasCss();let ov=document.getElementById('ideasOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='ideasOv';ov.className='hmore';
+  const O=(()=>{try{return JSON.parse(localStorage.getItem('askopt'))||null}catch(e){return null}})()||{rules:true,roster:true,rot:true,mins:true,sched:true,notes:false};
+  const box=(id,l)=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 0;font-size:15px"><input type="checkbox" data-ao="${id}" ${O[id]?'checked':''} style="width:20px;height:20px"> ${l}</label>`;
+  ov.innerHTML=`<div class="hms" style="max-height:90vh;overflow:auto"><div class="grab"></div>
+   <h2 style="margin:4px 0 2px;font-size:20px">✨ Ask Claude</h2>
+   <p class="small" style="margin:0 0 10px">Type your question. The Hub adds your team’s details, copies it all, and opens Claude. Paste it there and send.</p>
+   <label class="small" for="akTeam" style="font-weight:700">Team</label>
+   <select id="akTeam" style="width:100%;margin:4px 0 10px;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line)">${ORDER.map(k=>`<option value="${k}" ${k===cur?'selected':''}>${esc(T(k).name)} (${esc(T(k).div)})</option>`).join('')}</select>
+   <label class="small" for="akQ" style="font-weight:700">Your question</label>
+   <textarea id="akQ" rows="4" style="width:100%;margin-top:4px;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line)" placeholder="e.g. I have 8 players. How do I split minutes as evenly as possible?"></textarea>
+   <details style="margin:8px 0"><summary class="small" style="font-weight:700;cursor:pointer">What to include with it</summary><div style="padding:6px 0">
+    ${box('rules','League format and rotation rules')}${box('roster','Roster')}${box('rot','Current planned rotation')}${box('mins','Season minutes so far')}${box('sched','Next games')}${box('notes','My player notes')}</div></details>
+   <div class="btnrow" style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="akGo">Copy &amp; open Claude</button><button class="btn ghost" id="akPrev">Preview</button><span class="small" id="akMsg"></span></div>
+   <pre id="akOut" style="display:none;white-space:pre-wrap;font-size:13px;background:rgba(0,0,0,.04);padding:10px;border-radius:10px;max-height:40vh;overflow:auto"></pre>
+   <button data-act="x" class="cl" style="margin-top:10px">Close</button></div>`;
+  document.body.appendChild(ov);const close=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)close()};ov.querySelector('[data-act="x"]').onclick=close;
+  ov.querySelectorAll('[data-ao]').forEach(c=>c.onchange=()=>{O[c.dataset.ao]=c.checked;try{localStorage.setItem('askopt',JSON.stringify(O))}catch(e){}});
+  const build=()=>{const q=document.getElementById('akQ').value.trim();const ctx=askContext(document.getElementById('akTeam').value,O);return {q,text:ctx+'\n\nMy question: '+q}};
+  const msg=t=>{document.getElementById('akMsg').textContent=t};
+  document.getElementById('akPrev').onclick=()=>{const {text}=build();const pr=document.getElementById('akOut');pr.style.display='block';pr.textContent=text};
+  document.getElementById('akGo').onclick=()=>{const {q,text}=build();if(!q){msg('Type your question first.');return}
+    let copied=false;try{navigator.clipboard.writeText(text).then(()=>{copied=true}).catch(()=>{})}catch(e){}
+    const url='https://claude.ai/new'+(text.length<6000?'?q='+encodeURIComponent(text):'');
+    const w=window.open(url,'_blank','noopener');
+    setTimeout(()=>{msg(copied?'Copied. If Claude opens with an empty box, paste it in.':'Opened Claude. If the box is empty, tap Preview and copy the text.');
+      if(!w){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.click()}},300)};
+}
