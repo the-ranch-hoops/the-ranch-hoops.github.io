@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1796941749"></script>
-<script src="../app/fb.js?v=1796941749"></script>
+<script src="../app/firebase-config.js?v=1797114942"></script>
+<script src="../app/fb.js?v=1797114942"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -1019,17 +1019,66 @@ function seStats(){const k=cur,t=T(),Rs=results(k),rec=myRecord(k),n=Rs.length;
    ${minutesTable(k,Rs)}
    ${n?`<h2 style="margin-top:16px">Game log</h2>${Rs.map(({g,b})=>`<div class="note" style="--c1:${t.c1};--c2:${t.c2}"><span class="tm"></span><div><b>${+b.us>+b.them?'W':+b.us<+b.them?'L':'T'} ${esc(b.us)}-${esc(b.them)}</b> ${g.ha==='HOME'?'vs':'@'} ${esc(oppShort(g))} <span class="small">· ${esc(g.date)}</span></div><div></div></div>`).join('')}`:'<p class="empty">No results yet — enter them under Game results after Saturday.</p>'}</div>`;
 }
+/* ---- division games, team rosters (tap a team in the standings) ---- */
+function divKey(k){return divOf(k).replace('/','')}
+function hm24(t){const m=String(t||'').match(/(\d{1,2}):(\d{2})\s*([AP])/i);if(!m)return '';let h=+m[1]%12;if(/p/i.test(m[3]))h+=12;return String(h).padStart(2,'0')+':'+m[2]}
+// every division game we know: our schedule (with our results) + games pasted from the league schedule
+function divGamesAll(k){const me=myId(k),out=[],seen=new Set();
+  G(k).forEach(g=>{if(!g.sid||g.hidden)return;const d=gYmd(g);const b=S.box[boxId(k,g)];const done=b&&b.us!==''&&b.us!=null&&b.them!==''&&b.them!=null;
+    const home=g.ha==='HOME';const x={d,t:hm24(g.time),a:home?me:g.sid,b:home?g.sid:me,as:done?(home?+b.us:+b.them):null,bs:done?(home?+b.them:+b.us):null,gym:g.gym||'',cx:!!g.cancelled};
+    out.push(x);seen.add(d+'|'+[x.a,x.b].sort().join('|'))});
+  ((S.stand[divKey(k)]||{}).games||[]).forEach(x=>{const key=x.d+'|'+[x.a,x.b].sort().join('|');if(seen.has(key))return;seen.add(key);out.push(x)});
+  return out.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t))}
+function teamGames(k,id){return divGamesAll(k).filter(x=>x.a===id||x.b===id).map(x=>{const home=x.a===id;const opp=home?x.b:x.a;const us=home?x.as:x.bs,them=home?x.bs:x.as;
+  return {d:x.d,t:x.t,opp,oppName:(DIVT[opp]||{}).name||opp.split('|').pop(),home,us,them,done:us!=null&&them!=null,gym:x.gym||'',cx:!!x.cx}})}
+function rosterOf(k,id){if(id===myId(k))return st(k).roster.filter(p=>p.n).map(p=>({n:p.n,num:p.num||''}));
+  const sc=(SCOUT||{})[id];return sc&&sc.p?sc.p.map(p=>({n:p.n,num:''})):[]}
+function teamSheet(k,id){const tm=DIVT[id]||{name:id.split('|').pop(),full:''};const r=standRows(k).find(x=>x.id===id)||{w:0,l:0,t:0};const Gm=teamGames(k,id),R=rosterOf(k,id);
+  const fd=d=>{const x=pd(d);return x.toLocaleDateString(undefined,{weekday:'short',month:'numeric',day:'numeric'})};
+  let ov=document.getElementById('tmOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='tmOv';ov.className='hmore';
+  ov.innerHTML=`<div class="hms" style="max-height:88vh;overflow:auto"><div class="grab"></div>
+   <div style="display:flex;align-items:center;gap:12px;margin:4px 0 8px"><img src="${logoOf(id)}" alt="" style="width:56px;height:56px;object-fit:contain"><div><div style="font-size:22px;font-weight:900">${esc(tm.full||tm.name)}</div><div class="small">${esc(divOf(k))} · ${r.w}-${r.l}${r.t?'-'+r.t:''}${id===myId(k)?' · that’s us':''}</div></div></div>
+   <h3 style="margin:12px 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase">Schedule &amp; results</h3>
+   ${Gm.length?Gm.map(g=>`<div style="display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)"><div style="width:78px" class="small">${esc(fd(g.d))}${g.t?'<br>'+t12(g.t):''}</div><img src="${logoOf(g.opp)}" alt="" style="width:26px;height:26px;object-fit:contain"><div style="flex:1;font-weight:700">${g.home?'vs':'@'} ${esc(g.oppName)}${g.cx?' <span class="small">(cancelled)</span>':''}</div><div style="font-weight:900;${g.done?(g.us>g.them?'color:#2e7d32':g.us<g.them?'color:#c62828':''):''}">${g.done?(g.us>g.them?'W':g.us<g.them?'L':'T')+' '+g.us+'-'+g.them:''}</div></div>`).join(''):`<p class="small">No games for them yet. Paste the division schedule on the Standings page to fill this in.</p>`}
+   <h3 style="margin:14px 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase">Roster${R.length?` (${R.length})`:''}</h3>
+   ${R.length?`<div style="columns:2;font-size:15px">${R.map(p=>`<div style="padding:2px 0">${p.num?'#'+esc(p.num)+' ':''}${esc(p.n)}</div>`).join('')}</div>`:'<p class="small">No roster on file for this team.</p>'}
+   <button class="cl" style="margin-top:12px">Close</button></div>`;
+  document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)ov.remove()};ov.querySelector('.cl').onclick=()=>ov.remove()}
+// paste parser for the league's division schedule: one game per line, needs a date and two of our division's team names; scores optional
+function parseDivGames(k,text){const dv=divOf(k);const tms=Object.values(DIVT).filter(x=>x.div===dv);const yr=new Date().getFullYear();const out=[];let lastD='';
+  text.split(/\n/).forEach(raw=>{let ln=raw.trim();if(!ln)return;
+    const dm=ln.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);if(dm){let y=dm[3]?(+dm[3]<100?2000+ +dm[3]:+dm[3]):(+dm[1]>=8?yr:yr+(new Date().getMonth()>=7?1:0));lastD=ymd(new Date(y,+dm[1]-1,+dm[2]))}
+    if(!lastD)return;const t=hm24(ln);
+    const hits=[];tms.forEach(tm=>[tm.full,tm.name].filter(Boolean).forEach(nm=>{const re=new RegExp('\\b'+nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','ig');let m;while((m=re.exec(ln))){hits.push({id:tm.id,i:m.index,len:m[0].length})}}));
+    hits.sort((a,b)=>a.i-b.i||b.len-a.len);const ids=[];let end=-1;hits.forEach(h=>{if(h.i>=end&&!ids.includes(h.id)){ids.push(h.id);end=h.i+h.len}});
+    if(ids.length<2)return;let rest=ln.replace(/\d{1,2}\/\d{1,2}(\/\d{2,4})?/g,' ').replace(/\d{1,2}:\d{2}\s*[AP]M?/ig,' ');hits.forEach(h=>{});
+    tms.forEach(tm=>[tm.full,tm.name].filter(Boolean).forEach(nm=>{rest=rest.replace(new RegExp(nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'ig'),' ')}));
+    const sc=rest.match(/(\d{1,3})\s*[-–:]\s*(\d{1,3})/)||rest.match(/(?:^|\s)(\d{1,3})\s+(\d{1,3})(?:\s|$)/);
+    out.push({d:lastD,t,a:ids[0],b:ids[1],as:sc?+sc[1]:null,bs:sc?+sc[2]:null})});
+  return out}
 /* ---- standings ---- */
 function seStand(){const k=cur,t=T(),dv=divOf(k),key=dv.replace('/',''),rows=standRows(k);const doc=S.stand[key]||{};
   const ups=G(k).filter(g=>gYmd(g)>=ymd(new Date()));
   $('seBody').innerHTML=`<div class="panel"><h2>${esc(dv)} standings <span class="r">${doc.asOf?'updated '+esc(doc.asOf):'not entered yet — our row fills from game results'}</span></h2>
-   <div class="scroll"><table class="rot"><tr><th>#</th><th style="text-align:left">Team</th><th>W</th><th>L</th><th>T</th><th>PF</th><th>PA</th><th>PCT</th><th>PD</th></tr>${rows.map((r,i)=>{const nx=ups.find(g=>g.sid===r.id);return `<tr style="${r.id===myId(k)?'background:color-mix(in srgb,var(--tc1) 25%,transparent)':''}"><td>${i+1}</td><td style="text-align:left;font-weight:700"><img src="${logoOf(r.id)}" alt="" style="height:22px;width:30px;object-fit:contain;vertical-align:middle"> ${esc(r.name)} ${nx?`<span class="chip t">${esc(nx.date.split(' ')[1].replace(/\/\d+$/,''))}</span>`:''}</td>${['w','l','t','pf','pa'].map(f=>`<td><input class="num" type="number" min="0" data-id="${esc(r.id)}" data-f="${f}" value="${r[f]}"></td>`).join('')}<td>${r.gp?r.pct.toFixed(3).replace(/^0/,''):'–'}</td><td>${r.pd>0?'+':''}${r.pd}</td></tr>`}).join('')}</table></div>
+   <div class="scroll"><table class="rot"><tr><th>#</th><th style="text-align:left">Team</th><th>W</th><th>L</th><th>T</th><th>PF</th><th>PA</th><th>PCT</th><th>PD</th></tr>${rows.map((r,i)=>{const nx=ups.find(g=>g.sid===r.id);return `<tr style="${r.id===myId(k)?'background:color-mix(in srgb,var(--tc1) 25%,transparent)':''}"><td>${i+1}</td><td style="text-align:left;font-weight:700"><button class="lnk" data-tv="${esc(r.id)}" title="See their roster and schedule" style="background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(0,0,0,.25);text-underline-offset:3px"><img src="${logoOf(r.id)}" alt="" style="height:22px;width:30px;object-fit:contain;vertical-align:middle"> ${esc(r.name)}</button> ${nx?`<span class="chip t">${esc(nx.date.split(' ')[1].replace(/\/\d+$/,''))}</span>`:''}</td>${['w','l','t','pf','pa'].map(f=>`<td><input class="num" type="number" min="0" data-id="${esc(r.id)}" data-f="${f}" value="${r[f]}"></td>`).join('')}<td>${r.gp?r.pct.toFixed(3).replace(/^0/,''):'–'}</td><td>${r.pd>0?'+':''}${r.pd}</td></tr>`}).join('')}</table></div>
    <details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:700">Paste from the MVYB standings page</summary><textarea class="big" id="stPaste" placeholder="Copy the standings table from the league site and paste it here"></textarea><div class="btnrow"><button class="btn" id="stDo">Fill from paste</button><span class="small" id="stMsg"></span></div></details>
-   <div class="btnrow"><button class="btn" id="stSave">Save standings</button><button class="btn ghost" id="stMine">Use our results for our row</button><span class="small" id="stMsg2">Sorted by win %, then point differential, then points allowed.</span></div></div>`;
+   <p class="small" style="margin:8px 0 0">Tap a team to see its roster, schedule and results.</p>
+   <div class="btnrow"><button class="btn" id="stSave">Save standings</button><button class="btn ghost" id="stMine">Use our results for our row</button><span class="small" id="stMsg2">Sorted by win %, then point differential, then points allowed.</span></div></div>
+   <div class="panel"><h2>Division games <span class="r">other teams’ schedules &amp; scores — our games fill in on their own</span></h2>
+    ${(()=>{const L=(doc.games||[]);return L.length?`<div class="scroll"><table class="rot"><tr><th>Date</th><th style="text-align:left">Game</th><th>Score</th><th></th></tr>${L.slice().sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t)).map(x=>`<tr><td>${esc(x.d.slice(5).replace('-','/'))}${x.t?' '+t12(x.t):''}</td><td style="text-align:left">${esc((DIVT[x.a]||{}).name||x.a)} vs ${esc((DIVT[x.b]||{}).name||x.b)}</td><td>${x.as!=null?x.as+'-'+x.bs:'–'}</td><td><button class="btn ghost sm" data-dg="${esc(x.d+'|'+x.a+'|'+x.b)}">✕</button></td></tr>`).join('')}</table></div>`:'<p class="small">None entered yet.</p>'})()}
+    <details style="margin-top:10px" ${(doc.games||[]).length?'':'open'}><summary class="small" style="cursor:pointer;font-weight:700">Paste the division schedule or scores from the league site</summary>
+     <textarea class="big" id="dgPaste" placeholder="One game per line with a date and both team names, e.g.\n12/12 9:00 AM Duke vs Gonzaga\n12/12 Duke 31 - 24 Gonzaga"></textarea>
+     <div class="btnrow"><button class="btn" id="dgDo">Add games</button><span class="small" id="dgMsg">Pasting again updates scores for games already here.</span></div></details></div>`;
   const R={};rows.forEach(r=>R[r.id]={w:r.w,l:r.l,t:r.t,pf:r.pf,pa:r.pa});
   $('seBody').querySelectorAll('input[data-id]').forEach(el=>el.oninput=()=>{R[el.dataset.id][el.dataset.f]=+el.value||0});
   const put=()=>{const d={rows:R,asOf:new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'}),by:me};S.stand[key]=d;ls('stand',S.stand);if(db)db.doc('standings/'+key).set(d).catch(e=>syncMsg('Standings not saved ('+(e&&e.code||'error')+').'));seStand()};
-  $('stSave').onclick=put;$('stMine').onclick=()=>{Object.assign(R[myId(k)],myRecord(k));put()};
+  $('stSave').onclick=put;
+  $('seBody').querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>teamSheet(k,b.dataset.tv));
+  const putG=L=>{const d=Object.assign({},S.stand[key]||{rows:R},{games:L});S.stand[key]=d;ls('stand',S.stand);if(db)db.doc('standings/'+key).set(JSON.parse(JSON.stringify(d))).catch(e=>syncMsg('Division games not saved ('+(e&&e.code||'error')+').'));seStand()};
+  $('seBody').querySelectorAll('[data-dg]').forEach(b=>b.onclick=()=>{putG((doc.games||[]).filter(x=>(x.d+'|'+x.a+'|'+x.b)!==b.dataset.dg))});
+  $('dgDo').onclick=()=>{const add=parseDivGames(k,$('dgPaste').value);if(!add.length){$('dgMsg').textContent='Couldn’t find any games — each line needs a date and two team names from this division.';return}
+    const L=(doc.games||[]).slice();let nw=0,up=0;add.forEach(x=>{const i=L.findIndex(y=>y.d===x.d&&[y.a,y.b].sort().join()===[x.a,x.b].sort().join());if(i<0){L.push(x);nw++}else{if(x.as!=null){const sw=L[i].a!==x.a;L[i].as=sw?x.bs:x.as;L[i].bs=sw?x.as:x.bs;up++}}});
+    putG(L);setTimeout(()=>{const m=$('dgMsg');if(m)m.textContent=`Added ${nw} game${nw===1?'':'s'}${up?`, updated ${up} score${up===1?'':'s'}`:''}.`},50)};$('stMine').onclick=()=>{Object.assign(R[myId(k)],myRecord(k));put()};
   $('stDo').onclick=()=>{const lines=$('stPaste').value.split(/\n/);let n=0;Object.values(DIVT).filter(x=>x.div===dv).forEach(tm=>{const re=new RegExp('\\b'+tm.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i');const ln=lines.find(l=>re.test(l)&&/\d/.test(l.replace(/\d\/\d/g,'')));if(!ln)return;const nums=(ln.replace(/\d\/\d/g,'').replace(re,'').match(/(?<![\d.])\d+(?![\d.])/g)||[]).map(Number);if(nums.length<2)return;const r=R[tm.id];r.w=nums[0];r.l=nums[1];if(nums.length===3)r.t=nums[2];if(nums.length===4){r.pf=nums[2];r.pa=nums[3]}if(nums.length>=5){r.t=nums[2];r.pf=nums[3];r.pa=nums[4]}n++});
     $('stMsg').textContent=n?`Filled ${n} teams — check them, then Save.`:'Couldn’t match any team names. Type them in instead.';if(n){S.stand[key]={rows:R,asOf:'(unsaved)'};seStand();$('stPaste')&&($('stPaste').value='')}};
 }
@@ -1368,7 +1417,11 @@ function rosterFor(k){return {players:(st(k).roster||[]).filter(p=>p.n).map(p=>(
 function seasonFor(k){const rec=myRecord(k),dv=divOf(k),doc=S.stand[dv.replace('/','')]||{};
   return {rec,div:TEAMS[k].div,updated:doc.asOf||'',
    results:results(k).map(({g,b})=>({date:gYmd(g),opp:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha,us:+b.us,them:+b.them})),
-   standings:standRows(k).map(r=>({name:r.name,logo:TEAMLOGO[r.id]||'',w:r.w,l:r.l,t:r.t,gp:r.gp,pct:r.pct,pd:r.pd,us:r.id===myId(k)}))}}
+   // tap-a-team in the parent apps: names shown as first name + last initial
+   teams:(()=>{const sn=n=>{const w=String(n||'').trim().split(/\s+/);return w.length>1?w[0]+' '+w[w.length-1][0]+'.':w[0]||''};const o={};
+     standRows(k).forEach(r=>{const tm=DIVT[r.id]||{};o[r.id]={name:r.name,full:tm.full||r.name,logo:TEAMLOGO[r.id]||'',
+       roster:rosterOf(k,r.id).map(p=>sn(p.n)),games:teamGames(k,r.id).map(g=>({d:g.d,t:g.t,opp:g.oppName,ol:TEAMLOGO[g.opp]||'',h:g.home,u:g.us,o:g.them,cx:g.cx}))}});return o})(),
+   standings:standRows(k).map(r=>({id:r.id,name:r.name,logo:TEAMLOGO[r.id]||'',w:r.w,l:r.l,t:r.t,gp:r.gp,pct:r.pct,pd:r.pd,us:r.id===myId(k)}))}}
 const PUB={};let pubTimer=null,TINFO={};
 function schedulePublish(){clearTimeout(pubTimer);pubTimer=setTimeout(publishAll,3500)}
 async function publishAll(){if(!db||!FB.auth.currentUser)return;const changes=[];

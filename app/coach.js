@@ -66,7 +66,11 @@ function rosterFor(k){return {players:(st(k).roster||[]).filter(p=>p.n).map(p=>(
 function seasonFor(k){const rec=myRecord(k),dv=divOf(k),doc=S.stand[dv.replace('/','')]||{};
   return {rec,div:TEAMS[k].div,updated:doc.asOf||'',
    results:results(k).map(({g,b})=>({date:gYmd(g),opp:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha,us:+b.us,them:+b.them})),
-   standings:standRows(k).map(r=>({name:r.name,logo:TEAMLOGO[r.id]||'',w:r.w,l:r.l,t:r.t,gp:r.gp,pct:r.pct,pd:r.pd,us:r.id===myId(k)}))}}
+   // tap-a-team in the parent apps: names shown as first name + last initial
+   teams:(()=>{const sn=n=>{const w=String(n||'').trim().split(/\s+/);return w.length>1?w[0]+' '+w[w.length-1][0]+'.':w[0]||''};const o={};
+     standRows(k).forEach(r=>{const tm=DIVT[r.id]||{};o[r.id]={name:r.name,full:tm.full||r.name,logo:TEAMLOGO[r.id]||'',
+       roster:rosterOf(k,r.id).map(p=>sn(p.n)),games:teamGames(k,r.id).map(g=>({d:g.d,t:g.t,opp:g.oppName,ol:TEAMLOGO[g.opp]||'',h:g.home,u:g.us,o:g.them,cx:g.cx}))}});return o})(),
+   standings:standRows(k).map(r=>({id:r.id,name:r.name,logo:TEAMLOGO[r.id]||'',w:r.w,l:r.l,t:r.t,gp:r.gp,pct:r.pct,pd:r.pd,us:r.id===myId(k)}))}}
 const PUB={};let pubTimer=null,TINFO={};
 function schedulePublish(){clearTimeout(pubTimer);pubTimer=setTimeout(publishAll,3500)}
 async function publishAll(){if(!db||!FB.auth.currentUser)return;const changes=[];
