@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797191668"></script>
-<script src="../app/fb.js?v=1797191668"></script>
+<script src="../app/firebase-config.js?v=1797204112"></script>
+<script src="../app/fb.js?v=1797204112"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -611,7 +611,7 @@ function scoreSheet(k){
 
 function subCard(k){
   const t=T(k),s=st(k),g=s.game,Q=nQ(k),P=players(k);
-  let rows='';for(let r=0;r<10;r++){const x=P[r];rows+=`<tr><td class="pn">${x?esc(x.p.n.toUpperCase()):''}</td><td class="no">${x?esc(x.p.num):''}</td>`;
+  let rows='';for(let r=0;r<10;r++){const x=P[r];rows+=`<tr><td class="pn">${x?((typeof isOut==='function'&&isOut(k,x.i))?'<s>'+esc(x.p.n.toUpperCase())+'</s>':esc(x.p.n.toUpperCase())):''}</td><td class="no">${x?esc(x.p.num):''}</td>`;
     for(let q=1;q<=Q;q++){const c=x?cellOf(k,x.i,q):'X';rows+=`<td class="q">${!x?'':!c?'<span class="dx">✕</span>':(c==='O'||c==='I')?'<span class="hf">½</span>':''}</td>`}rows+='</tr>'}
   const div=['1/2','3/4','5/6','7/8'].map(d=>`<span class="${t.div.startsWith(d)?'on':''}">${d}</span>`).join('');
   const oppT=(g.sid&&DIVT[g.sid])||Object.values(DIVT||{}).find(x=>x.div===divOf(k)&&g.opp&&x.full.toLowerCase()===String(g.opp).trim().toLowerCase());const ownC=((t.sid&&DIVT[t.sid])||{}).col||t.c1,oppC=oppT&&oppT.col; return `<div class="scd" style="--c1:${t.c1};--c2:${t.c2};--ink2:${t.ink};--own:${ownC}${oppC?`;--opp:${oppC}`:''}">
@@ -688,15 +688,19 @@ function renderGPlays(){const s=st(),g=s.game,key=gkey(g);s.gplays=s.gplays||{};
 function gPlaysHtml(){const s=st(),L=((s.gplays||{})[gkey(s.game)]||[]).map(id=>S.plays[id]).filter(Boolean);if(!L.length)return '';
   return `<div class="pstrip">${L.slice(0,st().game.sid?3:4).map(p=>`<div class="pp">${dgHas(p)?dgStrip(p.dg,{print:true,cols:Math.min(3,p.dg.ph.length),max:3,logos:false,gap:2}):IMG[p.id]?`<img src="${IMG[p.id]}">`:''}<b>${esc(p.name)}</b>${p.text?`<span>${esc(p.text.split('\n')[0].slice(0,90))}</span>`:''}</div>`).join('')}</div>`}
 async function prefetchGPlays(){const s=st();for(const id of ((s.gplays||{})[gkey(s.game)]||[]))await playImg(id)}
+// "Out" = missing this game only: stays on the roster, crossed out, sits every quarter, and doesn't count toward the rules
+function isOut(k,i){const s=st(k);const o=s.out;const p=s.roster[i];return !!(p&&o&&o.g===gkey(s.game)&&(o.n||[]).includes(p.n))}
 function renderRot(){
   const k=cur,t=T(),s=st(),Q=nQ(k);
   $('fmtNote').textContent=t.fmt.note;
   let h=`<tr><th>#</th><th>Player</th>${Array.from({length:Q},(_,i)=>`<th>Q${i+1}${i+1===Q?` (sub ${t.fmt.sub})`:''}</th>`).join('')}<th>Min</th><th title="Minutes played so far this season, from saved game results">Season</th><th></th></tr>`;
   const SM=seasonMins(k);
   s.roster.forEach((p,i)=>{
-    h+=`<tr><td><input class="num" data-i="${i}" value="${esc(p.num)}" placeholder="#" inputmode="numeric" aria-label="Jersey number"></td><td><input class="nmi" data-i="${i}" value="${esc(p.n)}" placeholder="Player name" aria-label="Player name"></td>`;
-    for(let q=1;q<=Q;q++){const c=cellOf(k,i,q);const lab=c==='X'?'IN':c==='O'?'OUT '+t.fmt.sub:c==='I'?'IN '+t.fmt.sub:'–';h+=`<td><button class="cell ${c}" data-i="${i}" data-q="${q}">${lab}</button></td>`}
-    const sm=SM[p.n];h+=`<td class="min">${fmtM(mins(k,i))}</td><td class="small" style="text-align:center">${sm?fmtM(sm.min):'–'}</td><td><button class="btn ghost sm" data-del="${i}" title="Remove player">✕</button></td></tr>`});
+    const out=isOut(k,i);
+    h+=`<tr style="${out?'opacity:.55':''}"><td><input class="num" data-i="${i}" value="${esc(p.num)}" placeholder="#" inputmode="numeric" aria-label="Jersey number"></td><td><input class="nmi" data-i="${i}" value="${esc(p.n)}" placeholder="Player name" aria-label="Player name" style="${out?'text-decoration:line-through':''}"></td>`;
+    if(out)h+=`<td colspan="${Q}" style="text-align:center;font-weight:800;letter-spacing:.08em">OUT THIS GAME</td>`;
+    else for(let q=1;q<=Q;q++){const c=cellOf(k,i,q);const lab=c==='X'?'IN':c==='O'?'OUT '+t.fmt.sub:c==='I'?'IN '+t.fmt.sub:'–';h+=`<td><button class="cell ${c}" data-i="${i}" data-q="${q}">${lab}</button></td>`}
+    const sm=SM[p.n];h+=`<td class="min">${fmtM(mins(k,i))}</td><td class="small" style="text-align:center">${sm?fmtM(sm.min):'–'}</td><td style="white-space:nowrap">${p.n?`<button class="btn ${out?'':'ghost'} sm" data-out="${i}" title="${out?'Put him back in for this game':'Missing this game only — stays on the roster'}">${out?'Back in':'Out'}</button> `:''}<button class="btn ghost sm" data-del="${i}" title="Remove from the team for the whole season">✕</button></td></tr>`});
   h+=`<tr><td></td><td class="small" style="text-align:right">On court</td>`;
   for(let q=1;q<=Q;q++){let a=0,b=0;s.roster.forEach((p,i)=>{const c=cellOf(k,i,q);if(c==='X'){a++;b++}else if(c==='O')a++;else if(c==='I')b++});const good=q<Q?a===5:(a===5&&b===5);h+=`<td class="chk ${good?'ok':'bad'}">${q<Q?a:a+' → '+b}</td>`}
   h+=`<td></td><td></td><td></td></tr>`;
@@ -704,7 +708,9 @@ function renderRot(){
   tb.querySelectorAll('.cell').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,q=+b.dataset.q;s.rot[i]=s.rot[i]||[];const order=q===Q?['','X','O','I']:['','X'];const c=s.rot[i][q-1]||'';s.rot[i][q-1]=order[(order.indexOf(c)+1)%order.length];s.sample=false;save();renderRot();preview()});
   tb.querySelectorAll('input.num').forEach(el=>el.oninput=()=>{s.roster[+el.dataset.i].num=el.value.replace(/[^0-9]/g,'').slice(0,2);save();preview()});
   tb.querySelectorAll('input.nmi').forEach(el=>el.oninput=()=>{s.roster[+el.dataset.i].n=el.value;save();preview()});
-  tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.del;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove?';return}s.roster.splice(i,1);const r={};Object.keys(s.rot).forEach(x=>{x=+x;if(x<i)r[x]=s.rot[x];else if(x>i)r[x-1]=s.rot[x]});s.rot=r;save();renderRot();preview()});
+  tb.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{const i=+b.dataset.out,nm=s.roster[i].n,g=gkey(s.game);const o=(s.out&&s.out.g===g)?s.out:{g,n:[]};
+    if(o.n.includes(nm))o.n=o.n.filter(x=>x!==nm);else{o.n.push(nm);s.rot[i]=Array(Q).fill('')}s.out=o;s.sample=false;save();renderRot();preview()});
+  tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.del;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove from team for the season?';return}s.roster.splice(i,1);const r={};Object.keys(s.rot).forEach(x=>{x=+x;if(x<i)r[x]=s.rot[x];else if(x>i)r[x-1]=s.rot[x]});s.rot=r;save();renderRot();preview()});
   const c=checks(k);
   $('checks').innerHTML=(s.sample?`<div class="banner">Sample rotation shown so you can see the layout — tap or paste the real one and the sample label disappears.</div>`:'')+
     `<div class="banner ${c.ok?'ok':''}">${c.ok?`✓ Meets MVYB rules for ${esc(t.div)} — ${esc(t.fmt.rules)}. Minutes spread: ${fmtM(c.spread)} min.`:'<b>Rule check:</b> '+c.msgs.map(esc).join(' · ')}</div>`+(c.tips.length?`<div class="banner plain">House rule (not a league rule): ${c.tips.map(esc).join(' · ')}</div>`:'');
@@ -1797,6 +1803,15 @@ function seedResults1212(){try{
   ls('stand',S.stand);ls('box',S.box);localStorage.setItem('seed.r1212','1');schedulePublish();if(typeof renderAll==='function')renderAll();
 }catch(e){console.log('seedResults1212',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedResults1212,9000)});
+
+/* ---------- One-time: put Wyatt Fowler (#23) back on the Lakers roster (removed by mistake 12/13) ---------- */
+function seedWyatt(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.wy1'))return;
+  const s=S.t&&S.t.lal;if(!s||!s.roster||!s.roster.length){setTimeout(seedWyatt,2000);return}
+  if(!s.roster.some(p=>/wyatt/i.test(p.n||''))){const i=s.roster.findIndex(p=>!p.n);if(i>=0)s.roster[i]={n:'Wyatt Fowler',num:'23'};else s.roster.push({n:'Wyatt Fowler',num:'23'});save('lal');if(typeof renderAll==='function')renderAll()}
+  localStorage.setItem('seed.wy1','1');
+}catch(e){console.log('seedWyatt',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedWyatt,6000)});
 
 /* ===== Coaches' Hub: master chat (all three team chats + every "message the coaches" thread) ===== */
 const HC={on:false,dir:{},chat:{},cdm:{},sel:null,msgs:[],moff:null,seen:JSON.parse(localStorage.getItem('hc.seen')||'{}')};

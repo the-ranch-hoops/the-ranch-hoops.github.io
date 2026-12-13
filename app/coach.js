@@ -422,3 +422,12 @@ function seedResults1212(){try{
   ls('stand',S.stand);ls('box',S.box);localStorage.setItem('seed.r1212','1');schedulePublish();if(typeof renderAll==='function')renderAll();
 }catch(e){console.log('seedResults1212',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedResults1212,9000)});
+
+/* ---------- One-time: put Wyatt Fowler (#23) back on the Lakers roster (removed by mistake 12/13) ---------- */
+function seedWyatt(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.wy1'))return;
+  const s=S.t&&S.t.lal;if(!s||!s.roster||!s.roster.length){setTimeout(seedWyatt,2000);return}
+  if(!s.roster.some(p=>/wyatt/i.test(p.n||''))){const i=s.roster.findIndex(p=>!p.n);if(i>=0)s.roster[i]={n:'Wyatt Fowler',num:'23'};else s.roster.push({n:'Wyatt Fowler',num:'23'});save('lal');if(typeof renderAll==='function')renderAll()}
+  localStorage.setItem('seed.wy1','1');
+}catch(e){console.log('seedWyatt',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedWyatt,6000)});
