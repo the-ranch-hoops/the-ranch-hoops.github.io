@@ -225,7 +225,7 @@ function vNews(){const P=st.posts.slice().sort((a,b)=>(b.pinned?1:0)-(a.pinned?1
   if(P.length){const mx=Math.max(...P.map(p=>p.at||0));if(mx>st.seenPosts){st.seenPosts=mx;localStorage.setItem('seen.'+K,mx);setTimeout(()=>{const t=document.querySelector('.tabs');if(t)t.outerHTML=tabsBar();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.view=b.dataset.tab;localStorage.setItem('tv.'+K,st.view);render();window.scrollTo(0,0)})},0)}}
   $('main').innerHTML=guideHtml()+(P.length?P.map(p=>`<article class="card post">${p.pinned?'<span class="pin">📌 Pinned</span>':''}<div class="pk">${esc(KIND[p.kind]||'News')} · ${ago(p.at||0)}</div><h3>${esc(p.title||'')}</h3><div class="body">${linkify(p.body||'')}</div>
      ${(p.files||[]).length?`<div class="atts">${p.files.map((f,i)=>`<button data-post="${esc(p.id)}" data-fi="${i}" aria-label="Open ${esc(f.name)}"><img data-thumb="${esc(f.thumb||'')}" alt=""></button>`).join('')}</div>`:''}
-     <div class="small mute" style="margin-top:8px">— ${esc(p.byName||'Coach')}</div></article>`).join(''):`<div class="empty">No news yet. Team updates, league news and picture day info will show up here.</div>`);
+</article>`).join(''):`<div class="empty">No news yet. Team updates, league news and picture day info will show up here.</div>`);
   const gd=document.querySelector('details.guide');if(gd)gd.ontoggle=()=>localStorage.setItem('guide.'+K,gd.open?'open':'closed');
   document.querySelectorAll('img[data-thumb]').forEach(async im=>{const id=im.dataset.thumb;if(!id)return;im.src=await fileData(id)});
   document.querySelectorAll('[data-post]').forEach(b=>b.onclick=()=>openFile(st.posts.find(p=>p.id===b.dataset.post),+b.dataset.fi))}
