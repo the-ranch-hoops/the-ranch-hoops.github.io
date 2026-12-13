@@ -401,3 +401,24 @@ function seedLeague(){try{
   ls('stand',S.stand);localStorage.setItem('seed.lg1','1');schedulePublish();if(typeof renderAll==='function')renderAll();
 }catch(e){console.log('seedLeague',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedLeague,7000)});
+
+/* ---------- One-time: 12/12 league finals (scores into the division games + our own game results) ---------- */
+const RESULTS_1212="SATURDAY, DECEMBER 12, 2026\n3/4 WARRIORS\n 43 \n3/4 BLAZERS\n 14 \nWarm Springs Middle School --- Court 1\n FINAL\n1/2 HORNETS\n 6 \n1/2 WARRIORS\n 32 \nWarm Springs Middle School --- Court 2\n FINAL\n3/4 MAVERICKS\n 26 \n3/4 BUCKS\n 12 \nWarm Springs Middle School --- Court 1\n FINAL\n3/4 TIMBERWOLVES\n 13 \n3/4 76ERS\n 18 \nWarm Springs Middle School --- Court 1\n FINAL\n1/2 SPURS\n 18 \n1/2 BULLS\n 30 \nWarm Springs Middle School --- Court 2\n FINAL\n1/2 TIMBERWOLVES\n 16 \n1/2 PISTONS\n 21 \nWarm Springs Middle School --- Court 2\n FINAL\n3/4 NUGGETS\n 12 \n3/4 CELTICS\n 7 \nWarm Springs Middle School --- Court 1\n FINAL\n5/6 DUKE\n 39 \n5/6 FLORIDA\n 13 \nMurrieta Valley High School --- Court 1\n FINAL\n1/2 KNICKS\n 20 \n1/2 RAPTORS\n 16 \nWarm Springs Middle School --- Court 2\n FINAL\n5/6 ILLINOIS\n 23 \n5/6 CINCINNATI\n 33 \nMurrieta Valley High School --- Court 3\n FINAL\n5/6 MEMPHIS\n 14 \n5/6 UNLV\n 37 \nMurrieta Valley High School --- Court 1\n FINAL\n3/4 MAGIC\n 15 \n3/4 ROCKETS\n 7 \nWarm Springs Middle School --- Court 1\n FINAL\n1/2 MAVERICKS\n 14 \n1/2 LAKERS\n 45 \nWarm Springs Middle School --- Court 2\n FINAL\n5/6 KENTUCKY\n 34 \n5/6 UCONN\n 15 \nMurrieta Valley High School --- Court 3\n FINAL\n5/6 LSU\n 21 \n5/6 UCLA\n 7 \nWarm Springs Middle School --- Court 1\n FINAL\n1/2 MAGIC\n 42 \n1/2 SPARKS\n 14 \nWarm Springs Middle School --- Court 2\n FINAL\n5/6 TEXAS TECH\n 60 \n5/6 ARIZONA\n 5 \nMurrieta Valley High School --- Court 3\n FINAL\n3/4 BULLS\n 6 \n3/4 GRIZZLIES\n 24 \nWarm Springs Middle School --- Court 2\n FINAL\n3/4 WIZARDS\n 30 \n3/4 LAKERS\n 14 \nWarm Springs Middle School --- Court 1\n FINAL\n3/4 RAPTORS\n 2 \n3/4 CLIPPERS\n 8 \nWarm Springs Middle School --- Court 1\n FINAL\n3/4 SPURS\n 26 \n3/4 KNICKS\n 0 \nWarm Springs Middle School --- Court 2\n FINAL\n5/6 COLORADO\n 23 \n5/6 AIR FORCE\n 11 \nMurrieta Valley High School --- Court 1\n FINAL\n5/6 USC\n 24 \n5/6 SDSU\n 26 \nMurrieta Valley High School --- Court 3\n FINAL\n5/6 HOWARD\n 53 \n5/6 MICHIGAN\n 20 \nMurrieta Valley High School --- Court 1\n FINAL\n5/6 ALABAMA\n 63 \n5/6 NORTH CAROLINA\n 6 \nMurrieta Valley High School --- Court 3\n FINAL\n5/6 GONZAGA\n 39 \n5/6 VILLANOVA\n 13 \nMurrieta Valley High School --- Court 1\n FINAL\n";
+function seedResults1212(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.r1212'))return;
+  if(!Object.keys(DIVT||{}).length||typeof parseLeague!=='function'||!localStorage.getItem('seed.lg1')){setTimeout(seedResults1212,2000);return}
+  const lg=parseLeague(RESULTS_1212);if(!lg.length){localStorage.setItem('seed.r1212','1');return}
+  const by={};lg.forEach(x=>(by[x.dv]=by[x.dv]||[]).push(x));
+  Object.entries(by).forEach(([dv,add])=>{const kk=dv.replace('/','');const d0=S.stand[kk]||{rows:{}};const L=(d0.games||[]).slice();
+    add.forEach(x0=>{const x=Object.assign({},x0);delete x.dv;const i=L.findIndex(y=>y.d===x.d&&[y.a,y.b].sort().join()===[x.a,x.b].sort().join());
+      if(i<0)L.push(x);else{const sw=L[i].a!==x.a;L[i].as=sw?x.bs:x.as;L[i].bs=sw?x.as:x.bs}});
+    const nd=Object.assign({},d0,{games:L});S.stand[kk]=nd;db.doc('standings/'+kk).set(JSON.parse(JSON.stringify(nd))).catch(()=>{})});
+  // our own three games: put the final score on the Game results page (keeps any stats already entered)
+  ORDER.forEach(k=>{const me=myId(k);G(k).forEach(g=>{if(gYmd(g)!=='2026-12-12'||!g.sid)return;
+    const x=lg.find(y=>(y.a===me&&y.b===g.sid)||(y.b===me&&y.a===g.sid));if(!x||x.as==null)return;
+    const us=x.a===me?x.as:x.bs,them=x.a===me?x.bs:x.as;const id=boxId(k,g);const b=Object.assign({stats:{}},S.box[id]||{});
+    if(b.us!==''&&b.us!=null&&b.them!==''&&b.them!=null)return;
+    Object.assign(b,{us,them,sid:g.sid||'',opp:g.opp,ha:g.ha,date:gYmd(g),by:b.by||'League final',at:Date.now()});S.box[id]=b;db.doc('box/'+id).set(JSON.parse(JSON.stringify(b))).catch(()=>{})})});
+  ls('stand',S.stand);ls('box',S.box);localStorage.setItem('seed.r1212','1');schedulePublish();if(typeof renderAll==='function')renderAll();
+}catch(e){console.log('seedResults1212',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedResults1212,9000)});
