@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797205032"></script>
-<script src="../app/fb.js?v=1797205032"></script>
+<script src="../app/firebase-config.js?v=1797205474"></script>
+<script src="../app/fb.js?v=1797205474"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -397,6 +397,7 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
     </div>
     <div class="panel">
       <h2>Rotation <span class="r" id="fmtNote"></span></h2>
+      <div id="optBox"></div>
       <div class="scroll"><table class="rot" id="rotTbl"></table></div>
       <p class="small">Tap a box: – sits · IN full quarter · last quarter also cycles OUT (starts, subs out) and IN (subs in at the halfway sub).</p>
       <div id="checks"></div>
@@ -690,6 +691,75 @@ function gPlaysHtml(){const s=st(),L=((s.gplays||{})[gkey(s.game)]||[]).map(id=>
 async function prefetchGPlays(){const s=st();for(const id of ((s.gplays||{})[gkey(s.game)]||[]))await playImg(id)}
 // "Out" = missing this game only: stays on the roster, crossed out, sits every quarter, and doesn't count toward the rules
 function isOut(k,i){const s=st(k);const o=s.out;const p=s.roster[i];return !!(p&&o&&o.g===gkey(s.game)&&(o.n||[]).includes(p.n))}
+
+/* ---------- Rotation builder: our optimal / balance season minutes / random — every result passes the league rules ---------- */
+function rotValid(k,R,P){const Q=nQ(k),f=T(k).fmt,big=P.length>=7;
+  for(let q=1;q<=Q;q++){let a=0,b=0;P.forEach(i=>{const c=R[i][q-1];if(c==='X'){a++;b++}else if(c==='O')a++;else if(c==='I')b++});if(q<Q&&a!==5)return false;if(q===Q&&(a!==5||b!==5))return false}
+  for(const i of P){let full=0,part=0,fb=0;for(let q=1;q<=Q;q++){const c=R[i][q-1];if(c==='X'){full++;if(q<Q)fb++}else if(c)part++}
+    if(full<2)return false;if(f.maxQ&&big&&full+part>f.maxQ)return false;const l=R[i][Q-1];if((l==='O'||l==='I')&&fb<2)return false;
+    if(f.b2b)for(let q=1;q<Q;q++)if(!R[i][q-1]&&!R[i][q])return false}
+  return true}
+function rotMins(k,R,i){const L=qLen(k);return R[i].reduce((a,c)=>a+(c==='X'?L:c?L/2:0),0)}
+function rotSample(k,P,wt){const Q=nQ(k),R={};P.forEach(i=>R[i]=Array(Q).fill(''));const full={};P.forEach(i=>full[i]=0);
+  const pick=(pool,n,w)=>{const a=pool.slice(),out=[];while(out.length<n&&a.length){let tot=a.reduce((s,i)=>s+w(i),0),r=Math.random()*tot,j=0;for(;j<a.length-1;j++){r-=w(a[j]);if(r<=0)break}out.push(a.splice(j,1)[0])}return out};
+  for(let q=1;q<Q;q++){const sat=P.filter(i=>q>1&&!R[i][q-2]);const need=i=>(2-full[i])>0?3:1;
+    pick(P,5,i=>wt(i,q)*need(i)*(sat.includes(i)?4:1)).forEach(i=>{R[i][q-1]='X';full[i]++})}
+  const n=P.length;const xs=Math.max(0,Math.min(5,10-n));let x=xs+Math.floor(Math.random()*(6-xs));if(n===5)x=5;
+  const X=pick(P,x,i=>wt(i,Q)*((2-full[i])>0?6:1));X.forEach(i=>R[i][Q-1]='X');
+  const rest=P.filter(i=>!X.includes(i));const elig=rest.filter(i=>full[i]>=2);
+  const O=pick(elig,5-x,i=>wt(i,Q));const I=pick(elig.filter(i=>!O.includes(i)),5-x,i=>wt(i,Q));
+  if(O.length!==5-x||I.length!==5-x)return null;O.forEach(i=>R[i][Q-1]='O');I.forEach(i=>R[i][Q-1]='I');return R}
+function rotBuild(k,P,mode){const s=st(k),Q=nQ(k);if(P.length<5)return {err:'Need at least 5 players.'};
+  const key=P.map(i=>s.roster[i].n).sort().join('|');
+  if(mode==='opt'&&s.opt&&s.opt[key]){const R={};P.forEach(i=>R[i]=(s.opt[key][s.roster[i].n]||Array(Q).fill('')).slice());if(rotValid(k,R,P))return {R,saved:true}}
+  const order=(s.prio||[]).filter(n=>P.some(i=>s.roster[i].n===n));P.forEach(i=>{if(!order.includes(s.roster[i].n))order.push(s.roster[i].n)});
+  const rank=i=>order.indexOf(s.roster[i].n);const SM=seasonMins(k);const sm=i=>(SM[s.roster[i].n]||{}).min||0;
+  const wt=mode==='opt'?((i,q)=>1+(P.length-rank(i))/P.length*(q===1||q===Q?2.5:1.2)):mode==='bal'?((i)=>{const lo=Math.min(...P.map(sm)),hi=Math.max(...P.map(sm));return 1+(hi>lo?(hi-sm(i))/(hi-lo):0)*2}):(()=>1);
+  let best=null,bs=-1e18;const t0=Date.now();let tries=0;
+  while(Date.now()-t0<600&&tries<60000){tries++;const R=rotSample(k,P,wt);if(!R||!rotValid(k,R,P))continue;
+    const m=P.map(i=>rotMins(k,R,i));const avg=m.reduce((a,b)=>a+b,0)/m.length;const varM=m.reduce((a,b)=>a+(b-avg)**2,0);
+    let b2b=0;P.forEach(i=>{for(let q=1;q<Q;q++)if(!R[i][q-1]&&!R[i][q])b2b++});
+    let sc;
+    if(mode==='opt'){sc=P.reduce((a,i,j)=>a+(P.length-rank(i))*m[j],0);P.forEach(i=>{if(rank(i)<5){if(R[i][0]==='X')sc+=40;const l=R[i][Q-1];if(l==='X'||l==='I')sc+=40}});sc-=varM*0.5}
+    else if(mode==='bal'){const tot=P.map((i,j)=>sm(i)+m[j]);const ta=tot.reduce((a,b)=>a+b,0)/tot.length;sc=-tot.reduce((a,b)=>a+(b-ta)**2,0)}
+    else sc=-varM*10+Math.random()*5;
+    sc-=b2b*30;if(sc>bs){bs=sc;best=R}}
+  return best?{R:best}:{err:'Couldn’t find a rotation that fits every league rule with these players.'}}
+function renderOpt(){const box=$('optBox');if(!box)return;const k=cur,s=st(k);
+  const P=s.roster.map((p,i)=>i).filter(i=>s.roster[i].n&&!isOut(k,i));const key=P.map(i=>s.roster[i].n).sort().join('|');const has=s.opt&&s.opt[key];
+  box.innerHTML=`<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px">
+   <div style="font-weight:900;margin-bottom:6px">Rotation builder <span class="small" style="font-weight:400">— every lineup follows the league rules</span></div>
+   <div class="btnrow" style="margin:0"><button class="btn sm" data-gen="opt">⭐ Our optimal</button><button class="btn sm" data-gen="bal">⚖️ Even out season minutes</button><button class="btn sm" data-gen="rnd">🎲 Random</button>
+    <button class="btn ghost sm" id="optOrder">Set our order</button><button class="btn ghost sm" id="optSave" title="Use this exact rotation whenever these same players are there">${has?'✓ Saved as optimal':'Save this as our optimal'}</button></div>
+   <div class="small" id="optMsg" style="margin-top:6px">⭐ uses the lineup you saved for these players, or builds one from your order (best players start and finish).</div></div>`;
+  box.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>askWho(b.dataset.gen));
+  $('optOrder').onclick=orderEditor;
+  $('optSave').onclick=()=>{const Q=nQ(k);s.opt=s.opt||{};const o={};P.forEach(i=>o[s.roster[i].n]=Array.from({length:Q},(_,q)=>cellOf(k,i,q+1)));
+    if(!rotValid(k,Object.fromEntries(P.map(i=>[i,o[s.roster[i].n]])),P)){$('optMsg').textContent='Fix the rule check first, then save it as your optimal.';return}
+    s.opt[key]=o;save();renderOpt();$('optMsg').textContent=`Saved. ⭐ will use this exact rotation whenever these ${P.length} players are there.`}}
+function hubSheet(html){let ov=document.getElementById('optOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='optOv';ov.className='hmore';
+  ov.innerHTML=`<div class="hms" style="max-height:88vh;overflow:auto"><div class="grab"></div>${html}</div>`;document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)ov.remove()};return ov}
+function askWho(mode){const k=cur,s=st(k);const L=s.roster.map((p,i)=>({p,i})).filter(x=>x.p.n);const nm={opt:'⭐ Our optimal',bal:'⚖️ Even out season minutes',rnd:'🎲 Random'}[mode];
+  const ov=hubSheet(`<h2 style="margin:4px 0 8px;font-size:20px">${nm}</h2><p style="font-size:17px;font-weight:700;margin:0 0 10px">Will everyone be there?</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="wYes">Yes, everyone</button><button class="btn ghost" id="wNo">No — someone’s missing</button></div>
+   <div id="wList" hidden style="margin-top:12px"><p class="small" style="margin:0 0 6px">Uncheck anyone who won’t be there:</p>${L.map(x=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;font-size:16px"><input type="checkbox" data-w="${x.i}" ${isOut(k,x.i)?'':'checked'} style="width:20px;height:20px"> ${x.p.num?'#'+esc(x.p.num)+' ':''}${esc(x.p.n)}</label>`).join('')}
+    <button class="btn" id="wGo" style="margin-top:8px">Build the rotation</button></div><p class="small" id="wMsg"></p><button class="cl" style="margin-top:8px">Cancel</button>`);
+  ov.querySelector('.cl').onclick=()=>ov.remove();
+  const run=here=>{const res=rotBuild(k,here,mode);if(res.err){ov.querySelector('#wMsg').textContent=res.err;return}
+    const Q=nQ(k);const g=gkey(s.game);const gone=L.filter(x=>!here.includes(x.i)).map(x=>x.p.n);
+    s.rot={};L.forEach(x=>s.rot[x.i]=here.includes(x.i)?res.R[x.i].slice():Array(Q).fill(''));s.out={g,n:gone};s.sample=false;save();renderRot();preview();ov.remove();
+    const m=$('optMsg');if(m)m.textContent=`${nm}${res.saved?' (your saved lineup)':''} — ${here.length} players${gone.length?', out: '+gone.join(', '):''}. Tap any box to adjust; the rule check stays live.`};
+  ov.querySelector('#wYes').onclick=()=>{if(L.some(x=>isOut(k,x.i))){ov.querySelectorAll('[data-w]').forEach(c=>c.checked=true)}run(L.map(x=>x.i))};
+  ov.querySelector('#wNo').onclick=()=>{ov.querySelector('#wList').hidden=false};
+  ov.querySelector('#wGo').onclick=()=>run([...ov.querySelectorAll('[data-w]')].filter(c=>c.checked).map(c=>+c.dataset.w))}
+function orderEditor(){const k=cur,s=st(k);let order=(s.prio||[]).filter(n=>s.roster.some(p=>p.n===n));s.roster.forEach(p=>{if(p.n&&!order.includes(p.n))order.push(p.n)});
+  const draw=()=>{ov.querySelector('#oList').innerHTML=order.map((n,j)=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><b style="width:24px">${j+1}</b><span style="flex:1;font-size:16px">${esc(n)}</span><button class="btn ghost sm" data-up="${j}" ${j?'':'disabled'}>▲</button><button class="btn ghost sm" data-dn="${j}" ${j<order.length-1?'':'disabled'}>▼</button></div>`).join('');
+    ov.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const j=+b.dataset.up;[order[j-1],order[j]]=[order[j],order[j-1]];draw()});
+    ov.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const j=+b.dataset.dn;[order[j+1],order[j]]=[order[j],order[j+1]];draw()})};
+  const ov=hubSheet(`<h2 style="margin:4px 0 4px;font-size:20px">Our order</h2><p class="small" style="margin:0 0 8px">Top of the list = more minutes, starts the game and is on the floor at the end. ⭐ Our optimal uses this when you haven’t saved a lineup for that group of players.</p><div id="oList"></div>
+   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="oSave">Save order</button><button class="cl">Cancel</button></div>`);
+  ov.querySelector('.cl').onclick=()=>ov.remove();ov.querySelector('#oSave').onclick=()=>{s.prio=order.slice();save();ov.remove();const m=$('optMsg');if(m)m.textContent='Order saved.'};draw()}
+
 function renderRot(){
   const k=cur,t=T(),s=st(),Q=nQ(k);
   $('fmtNote').textContent=t.fmt.note;
@@ -704,7 +774,7 @@ function renderRot(){
   h+=`<tr><td></td><td class="small" style="text-align:right">On court</td>`;
   for(let q=1;q<=Q;q++){let a=0,b=0;s.roster.forEach((p,i)=>{const c=cellOf(k,i,q);if(c==='X'){a++;b++}else if(c==='O')a++;else if(c==='I')b++});const good=q<Q?a===5:(a===5&&b===5);h+=`<td class="chk ${good?'ok':'bad'}">${q<Q?a:a+' → '+b}</td>`}
   h+=`<td></td><td></td><td></td></tr>`;
-  const tb=$('rotTbl');tb.innerHTML=h;
+  const tb=$('rotTbl');tb.innerHTML=h;renderOpt();
   tb.querySelectorAll('.cell').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,q=+b.dataset.q;s.rot[i]=s.rot[i]||[];const order=q===Q?['','X','O','I']:['','X'];const c=s.rot[i][q-1]||'';s.rot[i][q-1]=order[(order.indexOf(c)+1)%order.length];s.sample=false;save();renderRot();preview()});
   tb.querySelectorAll('input.num').forEach(el=>el.oninput=()=>{s.roster[+el.dataset.i].num=el.value.replace(/[^0-9]/g,'').slice(0,2);save();preview()});
   tb.querySelectorAll('input.nmi').forEach(el=>el.oninput=()=>{s.roster[+el.dataset.i].n=el.value;save();preview()});
