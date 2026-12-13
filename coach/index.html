@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797145123"></script>
-<script src="../app/fb.js?v=1797145123"></script>
+<script src="../app/firebase-config.js?v=1797191668"></script>
+<script src="../app/fb.js?v=1797191668"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -985,7 +985,9 @@ function seBox(){const k=cur,t=T(),L=G(k);if(boxSel==null||!L[boxSel]){const tod
   R.forEach(p=>{const r=b.stats[p.n]=b.stats[p.n]||{};if(r.min==null&&!r.dnp&&planned){const i=st(k).roster.indexOf(p);const m=mins(k,i);r.min=m;r.minPlan=true}});
   $('seBody').innerHTML=`<div class="panel"><h2>Game results <span class="r">enter after each game from the scorebook</span></h2>
    <div class="fields"><div class="f w2"><label for="bxSel">Game</label><select id="bxSel">${L.map((x,i)=>`<option value="${i}" ${i===boxSel?'selected':''}>${esc(x.date)} · ${x.ha==='HOME'?'vs':'@'} ${esc(oppShort(x))}${S.box[boxId(k,x)]&&S.box[boxId(k,x)].us!==''?' ✓':''}</option>`).join('')}</select></div>
-    <div class="f"><label for="bxUs">${esc(t.short)}</label><input id="bxUs" type="number" min="0" inputmode="numeric" value="${esc(b.us)}"></div><div class="f"><label for="bxThem">${esc(oppShort(g))}</label><input id="bxThem" type="number" min="0" inputmode="numeric" value="${esc(b.them)}"></div></div>
+    <div class="f"><label for="bxUs">${esc(t.short)}</label><input id="bxUs" type="number" min="0" inputmode="numeric" value="${esc(b.us)}"></div><div class="f"><label for="bxThem">${esc(oppShort(g))}</label><input id="bxThem" type="number" min="0" inputmode="numeric" value="${esc(b.them)}"></div>
+    <div class="f w4"><label for="bxVid">Game video <span style="font-weight:400;text-transform:none;letter-spacing:0">(YouTube link — set the video to Unlisted)</span></label><input id="bxVid" type="url" inputmode="url" placeholder="https://youtu.be/…" value="${esc(b.video||'')}">
+     <label class="small" style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600"><input type="checkbox" id="bxVidNote" ${b.videoPosted?'':'checked'} style="width:18px;height:18px"> When I save, let families know the film is up (News post + alert)</label></div></div>
    <div class="scroll" style="margin-top:12px"><table class="rot"><tr><th>#</th><th>Player</th><th>DNP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>FOULS</th></tr>${R.map(p=>{const r=b.stats[p.n]||{};return `<tr><td>${esc(p.num)}</td><td style="text-align:left;font-weight:700">${esc(p.n)}</td><td><input type="checkbox" data-p="${esc(p.n)}" data-f="dnp" ${r.dnp?'checked':''}></td><td><input class="num" type="number" min="0" step="0.5" inputmode="decimal" data-p="${esc(p.n)}" data-f="min" value="${r.min==null?'':esc(r.min)}" aria-label="Minutes played"></td>${F.map(f=>`<td><input class="num" type="number" min="0" inputmode="numeric" data-p="${esc(p.n)}" data-f="${f}" value="${r[f]==null?'':esc(r[f])}"></td>`).join('')}</tr>`}).join('')}
    <tr><td></td><td style="text-align:right" class="small">Team</td><td></td><td class="min" id="tot_min"></td>${F.map(f=>`<td class="min" id="tot_${f}"></td>`).join('')}</tr></table></div>
    <p class="small" style="margin:8px 0 0">${planned?'Minutes start from the rotation you planned for this game. Change any that didn’t work out (foul trouble, a late arrival).':'Type each player’s minutes ('+qLen(k)+'-minute quarters, '+TOTM+' team minutes in a full game).'} Saved results add into Season stats and the minutes tracker.</p>
@@ -995,7 +997,12 @@ function seBox(){const k=cur,t=T(),L=G(k);if(boxSel==null||!L[boxSel]){const tod
   $('bxSel').onchange=e=>{boxSel=+e.target.value;seBox()};
   $('bxUs').oninput=e=>{b.us=e.target.value===''?'':+e.target.value;tot()};$('bxThem').oninput=e=>{b.them=e.target.value===''?'':+e.target.value};
   $('seBody').querySelectorAll('[data-p]').forEach(el=>el.oninput=el.onchange=()=>{const r=b.stats[el.dataset.p]=b.stats[el.dataset.p]||{};r[el.dataset.f]=el.type==='checkbox'?el.checked:(el.value===''?null:+el.value);if(el.dataset.f==='min')delete r.minPlan;if(el.dataset.f==='dnp'&&el.checked){r.min=0;const mi=$('seBody').querySelector(`[data-f="min"][data-p="${CSS.escape(el.dataset.p)}"]`);if(mi)mi.value=0}tot()});
-  $('bxSave').onclick=()=>{b.by=me;b.at=Date.now();b.sid=g.sid||'';b.opp=g.opp;b.ha=g.ha;b.date=gYmd(g);S.box[id]=b;ls('box',S.box);if(db)db.doc('box/'+id).set(JSON.parse(JSON.stringify(b))).then(()=>$('bxMsg').textContent='Saved for both coaches.').catch(e=>$('bxMsg').textContent='Not saved ('+(e&&e.code||'error')+').');else $('bxMsg').textContent='Saved on this device.'};
+  $('bxSave').onclick=async()=>{const vRaw=($('bxVid').value||'').trim();const vOk=!vRaw||/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(vRaw);
+    if(!vOk){$('bxMsg').textContent='That video link doesn’t look like a YouTube link (it should start with https://youtu.be/ or https://www.youtube.com/).';return}
+    const newVid=vRaw&&vRaw!==(b.video||'');b.video=vRaw||'';
+    if(newVid&&$('bxVidNote').checked&&typeof savePost==='function'){const done=b.us!==''&&b.us!=null&&b.them!==''&&b.them!=null;const res=done?`${+b.us>+b.them?'W':+b.us<+b.them?'L':'T'} ${b.us}–${b.them}`:'';
+      try{await savePost({kind:'team',title:`🎥 Game film: ${g.ha==='HOME'?'vs':'@'} ${oppShort(g)}`,body:`${res?res+' · ':''}${g.date}\nWatch it here: ${vRaw}\n(It’s also on the Schedule tab — tap the game.)`,teams:[k],notify:true,pinned:false,files:[]});b.videoPosted=true}catch(x){$('bxMsg').textContent='Video saved, but the News post didn’t go out ('+(x.code||x.message||'error')+').'}}
+    b.by=me;b.at=Date.now();b.sid=g.sid||'';b.opp=g.opp;b.ha=g.ha;b.date=gYmd(g);S.box[id]=b;ls('box',S.box);if(db)db.doc('box/'+id).set(JSON.parse(JSON.stringify(b))).then(()=>$('bxMsg').textContent='Saved for both coaches.').catch(e=>$('bxMsg').textContent='Not saved ('+(e&&e.code||'error')+').');else $('bxMsg').textContent='Saved on this device.'};
 }
 /* ---- minutes tracker ---- */
 function seasonMins(k){const o={};results(k).forEach(({b})=>Object.entries(b.stats||{}).forEach(([nm,r])=>{if(r.min==null||r.min==='')return;if(r.dnp)return;const x=o[nm]=o[nm]||{min:0,g:0};x.min+=+r.min||0;x.g++}));return o}
@@ -1418,7 +1425,7 @@ function to24(t){const m=String(t||'').match(/(\d+):(\d+)\s*(AM|PM)/i);if(!m)ret
 const DOWN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date();today.setHours(0,0,0,0);
   G(k).forEach(g=>{const date=gYmd(g);if(!date||g.hidden)return;const b=S.box[boxId(k,g)]||{};
-    ev.push({id:'g_'+date+'_'+String(g.sid||g.opp||'').replace(/[^A-Za-z0-9]+/g,''),type:'game',date,start:to24(g.time),opp:g.opp||'',oppShort:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha||'',gym:g.gym||'',court:g.court||'',jersey:g.jersey||(g.ha==='HOME'?t.light:t.dark)||'',us:b.us??'',them:b.them??'',oppRec:g.sid?recOf(k,g.sid):'',note:g.note||'',cancelled:!!g.cancelled})});
+    ev.push({id:'g_'+date+'_'+String(g.sid||g.opp||'').replace(/[^A-Za-z0-9]+/g,''),type:'game',date,start:to24(g.time),opp:g.opp||'',oppShort:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha||'',gym:g.gym||'',court:g.court||'',jersey:g.jersey||(g.ha==='HOME'?t.light:t.dark)||'',us:b.us??'',them:b.them??'',oppRec:g.sid?recOf(k,g.sid):'',note:g.note||'',cancelled:!!g.cancelled,video:/^https:\/\//.test(b.video||'')?b.video:''})});
   const dates=ev.map(e=>e.date).sort();const last=dates.length?pd(dates[dates.length-1]):new Date(today.getTime()+120*864e5);
   const from=new Date(today.getTime()-28*864e5),to=new Date(Math.max(last.getTime()+14*864e5,today.getTime()+42*864e5));
   for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){const date=ymd(d);
@@ -1433,7 +1440,7 @@ function gymThru(k){const v=(TINFO[k]||{}).gymThru;if(v)return v;const t=new Dat
 function rosterFor(k){return {players:(st(k).roster||[]).filter(p=>p.n).map(p=>({n:p.n,num:p.num||''})).sort((a,b)=>(+a.num||99)-(+b.num||99))}}
 function seasonFor(k){const rec=myRecord(k),dv=divOf(k),doc=S.stand[dv.replace('/','')]||{};
   return {rec,div:TEAMS[k].div,updated:doc.asOf||'',
-   results:results(k).map(({g,b})=>({date:gYmd(g),opp:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha,us:+b.us,them:+b.them})),
+   results:results(k).map(({g,b})=>({date:gYmd(g),opp:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha,us:+b.us,them:+b.them,video:/^https:\/\//.test(b.video||'')?b.video:''})),
    // tap-a-team in the parent apps: names shown as first name + last initial
    teams:(()=>{const sn=n=>{const w=String(n||'').trim().split(/\s+/);return w.length>1?w[0]+' '+w[w.length-1][0]+'.':w[0]||''};const o={};
      standRows(k).forEach(r=>{const tm=DIVT[r.id]||{};o[r.id]={name:r.name,full:tm.full||r.name,logo:TEAMLOGO[r.id]||'',

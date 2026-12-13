@@ -50,7 +50,7 @@ function to24(t){const m=String(t||'').match(/(\d+):(\d+)\s*(AM|PM)/i);if(!m)ret
 const DOWN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date();today.setHours(0,0,0,0);
   G(k).forEach(g=>{const date=gYmd(g);if(!date||g.hidden)return;const b=S.box[boxId(k,g)]||{};
-    ev.push({id:'g_'+date+'_'+String(g.sid||g.opp||'').replace(/[^A-Za-z0-9]+/g,''),type:'game',date,start:to24(g.time),opp:g.opp||'',oppShort:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha||'',gym:g.gym||'',court:g.court||'',jersey:g.jersey||(g.ha==='HOME'?t.light:t.dark)||'',us:b.us??'',them:b.them??'',oppRec:g.sid?recOf(k,g.sid):'',note:g.note||'',cancelled:!!g.cancelled})});
+    ev.push({id:'g_'+date+'_'+String(g.sid||g.opp||'').replace(/[^A-Za-z0-9]+/g,''),type:'game',date,start:to24(g.time),opp:g.opp||'',oppShort:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha||'',gym:g.gym||'',court:g.court||'',jersey:g.jersey||(g.ha==='HOME'?t.light:t.dark)||'',us:b.us??'',them:b.them??'',oppRec:g.sid?recOf(k,g.sid):'',note:g.note||'',cancelled:!!g.cancelled,video:/^https:\/\//.test(b.video||'')?b.video:''})});
   const dates=ev.map(e=>e.date).sort();const last=dates.length?pd(dates[dates.length-1]):new Date(today.getTime()+120*864e5);
   const from=new Date(today.getTime()-28*864e5),to=new Date(Math.max(last.getTime()+14*864e5,today.getTime()+42*864e5));
   for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){const date=ymd(d);
@@ -65,7 +65,7 @@ function gymThru(k){const v=(TINFO[k]||{}).gymThru;if(v)return v;const t=new Dat
 function rosterFor(k){return {players:(st(k).roster||[]).filter(p=>p.n).map(p=>({n:p.n,num:p.num||''})).sort((a,b)=>(+a.num||99)-(+b.num||99))}}
 function seasonFor(k){const rec=myRecord(k),dv=divOf(k),doc=S.stand[dv.replace('/','')]||{};
   return {rec,div:TEAMS[k].div,updated:doc.asOf||'',
-   results:results(k).map(({g,b})=>({date:gYmd(g),opp:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha,us:+b.us,them:+b.them})),
+   results:results(k).map(({g,b})=>({date:gYmd(g),opp:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha,us:+b.us,them:+b.them,video:/^https:\/\//.test(b.video||'')?b.video:''})),
    // tap-a-team in the parent apps: names shown as first name + last initial
    teams:(()=>{const sn=n=>{const w=String(n||'').trim().split(/\s+/);return w.length>1?w[0]+' '+w[w.length-1][0]+'.':w[0]||''};const o={};
      standRows(k).forEach(r=>{const tm=DIVT[r.id]||{};o[r.id]={name:r.name,full:tm.full||r.name,logo:TEAMLOGO[r.id]||'',
