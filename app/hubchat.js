@@ -63,10 +63,10 @@ function hbarInit(){if(document.getElementById('hbar'))return;
   hbarSync();hcBadge()}
 function hbarSync(){const b=document.getElementById('hbar');if(!b)return;const inMore=['notes','playbook','season','drills'].includes(view);b.querySelectorAll('[data-hv]').forEach(x=>x.classList.toggle('on',x.dataset.hv===view||(x.dataset.hv==='more'&&inMore)))}
 function hbarMore(){const ov=document.createElement('div');ov.className='hmore';const pv=document.getElementById('hubParent');
-  ov.innerHTML=`<div class="hms"><div class="grab"></div>${[['playbook','📋 Playbook'],['notes','📝 Work-on notes'],['season','🏆 Season & standings'],['drills','🏀 Drill library']].map(([k,l])=>`<button data-mv="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}
-    <button data-act="ask">✨ Ask Claude</button>
-    <button data-act="ideas">💡 Ideas for the Hub${IDEAS.open()?` <span class="pbadge">${IDEAS.open()}</span>`:''}</button>
-    <button data-act="push">🔔 ${typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('hubpush')?'Alerts are on for this phone':'Turn on alerts on this phone'}</button><hr><a href="${pv?pv.href:'#'}" target="_blank" rel="noopener">👀 ${esc(T().short)} parent view</a><button data-act="rf">↻ Refresh</button><button data-act="out" style="color:#b3261e">Sign out</button><button data-act="x" class="cl">Close</button></div>`;
+  ov.innerHTML=`<div class="hms"><div class="grab"></div>${[['playbook','<img class="ic" src="/app/ic/playbook.png" alt=""> Playbook'],['notes','<img class="ic" src="/app/ic/notes.png" alt=""> Work-on notes'],['season','<img class="ic" src="/app/ic/standings.png" alt=""> Season & standings'],['drills','🏀 Drill library']].map(([k,l])=>`<button data-mv="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}
+    <button data-act="ask"><img class="ic" src="/app/ic/ask.png" alt=""> Ask Claude</button>
+    <button data-act="ideas"><img class="ic" src="/app/ic/ideas.png" alt=""> Ideas for the Hub${IDEAS.open()?` <span class="pbadge">${IDEAS.open()}</span>`:''}</button>
+    <button data-act="push"><img class="ic" src="/app/ic/alerts.png" alt=""> ${typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('hubpush')?'Alerts are on for this phone':'Turn on alerts on this phone'}</button><hr><a href="${pv?pv.href:'#'}" target="_blank" rel="noopener"><img class="ic" src="/app/ic/parentview.png" alt=""> ${esc(T().short)} parent view</a><button data-act="rf"><img class="ic" src="/app/ic/refresh.png" alt=""> Refresh</button><button data-act="out" style="color:#b3261e">Sign out</button><button data-act="x" class="cl">Close</button></div>`;
   document.body.appendChild(ov);const close=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)close()};
   ov.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{view=b.dataset.mv;ls('view',view);close();renderAll();window.scrollTo(0,0)});
   ov.querySelector('[data-act="rf"]').onclick=()=>location.reload();
@@ -88,13 +88,13 @@ const IDEAS={list:[],started:false,open(){return this.list.filter(x=>!x.done).le
 function ideasStart(){if(IDEAS.started||!FB.auth.currentUser)return;IDEAS.started=true;
   FB.fs.doc('config/ideas').onSnapshot(d=>{IDEAS.list=((d.exists&&d.data().list)||[]).slice().sort((a,b)=>(a.done-b.done)||(b.at-a.at));ideasDraw();ideasBadge()},()=>{})}
 function ideasWho(){const e=(FB.auth.currentUser&&FB.auth.currentUser.email||'').toLowerCase();return 'Coach '+(((typeof COACH_NAME!=='undefined'&&COACH_NAME[e])||'').split(' ')[0]||'')}
-function ideasBadge(){const b=document.getElementById('hubIdeas');const n=IDEAS.open();if(b)b.innerHTML='💡 Ideas'+(n?` <span class="pbadge">${n}</span>`:'')}
+function ideasBadge(){const b=document.getElementById('hubIdeas');const n=IDEAS.open();if(b)b.innerHTML='<img class="ic" src="/app/ic/ideas.png" alt=""> Ideas'+(n?` <span class="pbadge">${n}</span>`:'')}
 async function ideasSave(list){await FB.fs.doc('config/ideas').set({list,at:Date.now()},{merge:true})}
 function ideasCss(){if(document.getElementById('ideasCss'))return;const st=document.createElement('style');st.id='ideasCss';
   st.textContent='#ideasOv .btn{width:auto;display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;margin:0;border-radius:999px;background:#111;color:#fff;border:1px solid #111;font-weight:800;font-size:15px;line-height:1.2;text-align:center}#ideasOv .btn.ghost{background:transparent;color:inherit;border:1px solid var(--line,#ccc)}#ideasOv .btn.sm{padding:6px 12px;font-size:13px}';document.head.appendChild(st)}
 function ideasOpen(){ideasCss();ideasStart();let ov=document.getElementById('ideasOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='ideasOv';ov.className='hmore';
   ov.innerHTML=`<div class="hms" style="max-height:88vh;overflow:auto"><div class="grab"></div>
-   <h2 style="margin:4px 0 2px;font-size:20px">💡 Ideas for the Hub</h2>
+   <h2 style="margin:4px 0 2px;font-size:20px"><img class="ic" src="/app/ic/ideas.png" alt=""> Ideas for the Hub</h2>
    <p class="small" style="margin:0 0 10px">Jot down anything you want added or changed. Both coaches see this list. When you’re ready, tap <b>Copy open ideas</b> and paste them to Claude.</p>
    <label class="small" for="idTx" style="font-weight:700">New idea</label>
    <textarea id="idTx" rows="3" style="width:100%;margin-top:4px;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line)" placeholder="e.g. Let parents see who’s bringing snacks"></textarea>
@@ -136,7 +136,7 @@ function askOpen(){if(typeof ideasCss==='function')ideasCss();let ov=document.ge
   const O=(()=>{try{return JSON.parse(localStorage.getItem('askopt'))||null}catch(e){return null}})()||{rules:true,roster:true,rot:true,mins:true,sched:true,notes:false};
   const box=(id,l)=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 0;font-size:15px"><input type="checkbox" data-ao="${id}" ${O[id]?'checked':''} style="width:20px;height:20px"> ${l}</label>`;
   ov.innerHTML=`<div class="hms" style="max-height:90vh;overflow:auto"><div class="grab"></div>
-   <h2 style="margin:4px 0 2px;font-size:20px">✨ Ask Claude</h2>
+   <h2 style="margin:4px 0 2px;font-size:20px"><img class="ic" src="/app/ic/ask.png" alt=""> Ask Claude</h2>
    <p class="small" style="margin:0 0 10px">Type your question. The Hub adds your team’s details, copies it all, and opens Claude. Paste it there and send.</p>
    <label class="small" for="akTeam" style="font-weight:700">Team</label>
    <select id="akTeam" style="width:100%;margin:4px 0 10px;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line)">${ORDER.map(k=>`<option value="${k}" ${k===cur?'selected':''}>${esc(T(k).name)} (${esc(T(k).div)})</option>`).join('')}</select>
