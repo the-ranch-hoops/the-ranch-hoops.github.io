@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797208178"></script>
-<script src="../app/fb.js?v=1797208178"></script>
+<script src="../app/firebase-config.js?v=1797209282"></script>
+<script src="../app/fb.js?v=1797209282"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -1077,7 +1077,7 @@ function seBox(){const k=cur,t=T(),L=G(k);if(boxSel==null||!L[boxSel]){const tod
     if(!vOk){$('bxMsg').textContent='That video link doesn’t look like a YouTube link (it should start with https://youtu.be/ or https://www.youtube.com/).';return}
     const newVid=vRaw&&vRaw!==(b.video||'');b.video=vRaw||'';
     if(newVid&&$('bxVidNote').checked&&typeof savePost==='function'){const done=b.us!==''&&b.us!=null&&b.them!==''&&b.them!=null;const res=done?`${+b.us>+b.them?'W':+b.us<+b.them?'L':'T'} ${b.us}–${b.them}`:'';
-      try{await savePost({kind:'team',title:`🎥 Game film: ${g.ha==='HOME'?'vs':'@'} ${oppShort(g)}`,body:`${res?res+' · ':''}${g.date}\nWatch it here: ${vRaw}\n(It’s also on the Schedule tab — tap the game.)`,teams:[k],notify:true,pinned:false,files:[]});b.videoPosted=true}catch(x){$('bxMsg').textContent='Video saved, but the News post didn’t go out ('+(x.code||x.message||'error')+').'}}
+      try{await savePost({kind:'team',title:(String(oppShort(g)||'').trim()?`🎥 Game film: ${g.ha==='HOME'?'vs':'@'} ${String(oppShort(g)).trim()}`:`🎥 Game film: ${g.date||'latest game'}`),body:`${res?res+' · ':''}${g.date}\nWatch it here: ${vRaw}\n(It’s also on the Schedule tab — tap the game.)`,teams:[k],notify:true,pinned:false,files:[]});b.videoPosted=true}catch(x){$('bxMsg').textContent='Video saved, but the News post didn’t go out ('+(x.code||x.message||'error')+').'}}
     b.by=me;b.at=Date.now();b.sid=g.sid||'';b.opp=g.opp;b.ha=g.ha;b.date=gYmd(g);S.box[id]=b;ls('box',S.box);if(db)db.doc('box/'+id).set(JSON.parse(JSON.stringify(b))).then(()=>$('bxMsg').textContent='Saved for both coaches.').catch(e=>$('bxMsg').textContent='Not saved ('+(e&&e.code||'error')+').');else $('bxMsg').textContent='Saved on this device.'};
 }
 /* ---- minutes tracker ---- */

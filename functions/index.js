@@ -10,6 +10,7 @@ const db = admin.firestore();
 const SITE = 'https://the-ranch-hoops.github.io/';
 const PATH = { buf: 'buffs', nug: 'nuggets', lal: 'lakers' };
 const SHORT = { buf: 'Buffaloes', nug: 'Nuggets', lal: 'Lakers' };
+/* Every alert below falls back to plain words when a detail is missing, so nothing ever shows up blank or as "undefined". */
 const REGION = 'us-west2';
 const COACH_EMAILS = ['niko.sirios@gmail.com', 'adamalfaro7@gmail.com'];
 
@@ -49,10 +50,14 @@ exports.onPost = onDocumentCreated({ document: 'teams/{t}/posts/{id}', region: R
   const p = ev.data && ev.data.data();
   if (!p || p.notify === false) return;
   const t = ev.params.t;
-  const body = (p.body || '').replace(/\s+/g, ' ').slice(0, 160) || 'Tap to read.';
-  await sendTeam(t, `${SHORT[t]}: ${p.title || 'Team news'}`, body, 'post-' + ev.params.id);
+  const body = cl(p.body).slice(0, 160) || 'Tap to read.';
+  await sendTeam(t, `${SHORT[t]}: ${cl(p.title) || 'Team news'}`, body, 'post-' + ev.params.id);
 });
 
+function cl(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }
+function first(x) { return cl(x).split(' ')[0]; }
+function kidsOf(a) { return (a || []).map(first).filter(Boolean).join(' & '); }
+function msgBody(m) { return cl(m && m.text).slice(0, 160) || 'New message. Tap to read.'; }
 function t12(hm) { if (!hm) return ''; let [h, m] = hm.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; }
 
 /* ---------- Game & practice reminders (runs every 15 minutes, Pacific time) ----------
@@ -105,11 +110,11 @@ exports.gameDay = onSchedule({ schedule: 'every 15 minutes', timeZone: TZ, regio
       const when = eve || e.date !== new Date(now).toLocaleDateString('en-CA', { timeZone: TZ }) ? 'tomorrow' : 'today';
       if (e.type === 'game') {
         const ab = arrive ? hm(mins(e.start) - arrive) : '';
-        await sendTeam(t, `${SHORT[t]} game ${when} · ${t12(e.start)} ${e.ha === 'HOME' ? 'vs' : '@'} ${e.oppShort || e.opp}`,
-          `${ab ? 'Arrive by ' + t12(ab) + ' at ' : 'At '}${e.gym}${e.court ? ', Court ' + e.court : ''}. Wear ${e.jersey || 'your game jersey'}. Bring a ${BALL[t]} and water.`, 'rem-' + key);
+        await sendTeam(t, `${SHORT[t]} game ${when} · ${t12(e.start)} ${cl(e.oppShort || e.opp) ? (e.ha === 'HOME' ? ' vs ' : ' @ ') + cl(e.oppShort || e.opp) : ''}`.replace(/ +/g, ' '),
+          `${ab ? 'Arrive by ' + t12(ab) + ' at ' : 'At '}${cl(e.gym) || 'the gym listed in the app'}${cl(e.court) ? ', Court ' + cl(e.court) : ''}. Wear ${cl(e.jersey) || 'your game jersey'}. Bring a ${BALL[t]} and water.`, 'rem-' + key);
       } else {
         await sendTeam(t, `${SHORT[t]} practice ${when} · ${t12(e.start)}`,
-          `${t12(e.start)}${e.end ? '–' + t12(e.end) : ''} at ${e.loc || 'the usual gym'}. Bring a ${BALL[t]} and water.${e.note ? ' ' + String(e.note).slice(0, 80) : ''}`, 'rem-' + key);
+          `${t12(e.start)}${e.end ? '–' + t12(e.end) : ''} at ${cl(e.loc) || 'the usual gym'}. Bring a ${BALL[t]} and water.${cl(e.note) ? ' ' + cl(e.note).slice(0, 80) : ''}`, 'rem-' + key);
       }
     }
   }
@@ -119,22 +124,23 @@ async function whoIs(t, uid) {
   const d = await db.doc(`teams/${t}/directory/${uid}`).get();
   if (!d.exists) return 'Someone';
   const x = d.data();
-  if (x.coach) return 'Coach ' + String(x.name || '').split(' ')[0];
-  const kids = (x.players || []).map(p => String(p).split(' ')[0]).join(' & ');
-  return String(x.name || '').split(' ')[0] + (kids ? ` (${kids})` : '');
+  if (x.coach) return first(x.name) ? 'Coach ' + first(x.name) : 'Coach';
+  const kids = kidsOf(x.players), nm = first(x.name);
+  if (!nm) return kids ? `${kids}'s family` : 'A parent';
+  return nm + (kids ? ` (${kids})` : '');
 }
 
 exports.onChat = onDocumentCreated({ document: 'teams/{t}/chat/{id}', region: REGION }, async (ev) => {
   const m = ev.data && ev.data.data(); if (!m) return;
   const t = ev.params.t;
   const dir = await db.collection(`teams/${t}/directory`).where('coach', '==', true).get();
-  await sendTeam(t, `${SHORT[t]} team chat · ${await whoIs(t, m.uid)}`, String(m.text || '').slice(0, 160), 'chat-' + t, { skip: m.uid, allow: dir.docs.map(d => d.id) });
+  await sendTeam(t, `${SHORT[t]} team chat · ${await whoIs(t, m.uid)}`, msgBody(m), 'chat-' + t, { skip: m.uid, allow: dir.docs.map(d => d.id) });
 });
 
 exports.onDM = onDocumentCreated({ document: 'teams/{t}/dms/{th}/msgs/{id}', region: REGION }, async (ev) => {
   const m = ev.data && ev.data.data(); if (!m || !m.to) return;
   const t = ev.params.t;
-  await sendTeam(t, `Message from ${await whoIs(t, m.uid)}`, String(m.text || '').slice(0, 160), 'dm-' + ev.params.th, { only: [m.to], allow: [m.to] });
+  await sendTeam(t, `Message from ${await whoIs(t, m.uid)}`, msgBody(m), 'dm-' + ev.params.th, { only: [m.to], allow: [m.to] });
 });
 
 exports.onCoachMsg = onDocumentCreated({ document: 'teams/{t}/coachdm/{fam}/msgs/{id}', region: REGION }, async (ev) => {
@@ -143,9 +149,9 @@ exports.onCoachMsg = onDocumentCreated({ document: 'teams/{t}/coachdm/{fam}/msgs
   if (m.uid === fam) {
     const dir = await db.collection(`teams/${t}/directory`).where('coach', '==', true).get();
     const coaches = dir.docs.map(d => d.id);
-    await sendTeam(t, `To the coaches · ${await whoIs(t, fam)}`, String(m.text || '').slice(0, 160), 'cdm-' + fam, { only: coaches, allow: coaches });
+    await sendTeam(t, `To the coaches · ${await whoIs(t, fam)}`, msgBody(m), 'cdm-' + fam, { only: coaches, allow: coaches });
   } else {
-    await sendTeam(t, `${SHORT[t]} coaches`, String(m.text || '').slice(0, 160), 'cdm-' + fam, { only: [fam], allow: [fam] });
+    await sendTeam(t, `${SHORT[t]} coaches`, msgBody(m), 'cdm-' + fam, { only: [fam], allow: [fam] });
   }
 });
 
@@ -162,8 +168,8 @@ exports.onJoin = onDocumentWritten({ document: 'teams/{t}/members/{uid}', region
   const after = ev.data.after.exists ? ev.data.after.data() : null;
   if (!after || after.status !== 'pending' || (before && before.status === 'pending')) return;
   const t = ev.params.t, c = await coaches();
-  const kids = (after.players || []).map(p => String(p).split(' ')[0]).join(' & ');
-  const who = String(after.name || 'A family').trim() + (kids ? ` (${kids})` : '');
+  const kids = kidsOf(after.players);
+  const who = (cl(after.name) || 'A family') + (kids ? ` (${kids})` : '');
   await sendTeam(t, `${SHORT[t]}: new request to join`, `${who} wants to join. Tap to approve.`, 'join-' + ev.params.uid,
     { only: c, allow: c, link: SITE + 'coach/' });
 });
