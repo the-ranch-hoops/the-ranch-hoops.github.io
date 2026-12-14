@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797231474"></script>
-<script src="../app/fb.js?v=1797231474"></script>
+<script src="../app/firebase-config.js?v=1797232301"></script>
+<script src="../app/fb.js?v=1797232301"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -1118,6 +1118,25 @@ function teamGames(k,id){return divGamesAll(k).filter(x=>x.a===id||x.b===id).map
   return {d:x.d,t:x.t,opp,oppName:(DIVT[opp]||{}).name||opp.split('|').pop(),home,us,them,done:us!=null&&them!=null,gym:x.gym||'',cx:!!x.cx}})}
 function rosterOf(k,id){if(id===myId(k))return st(k).roster.filter(p=>p.n).map(p=>({n:p.n,num:p.num||''}));
   const sc=(SCOUT||{})[id];return sc&&sc.p?sc.p.map(p=>({n:p.n,num:''})):[]}
+function scoutGlance(id,R){const o=SCOUT&&SCOUT[id];if(!o||!(o.p||[]).length)return '';const gm=o.gm||{};
+  const known=o.p.filter(p=>(p.know||[]).some(x=>!/^Brother/.test(x))).length;
+  const coached=o.p.filter(p=>(p.know||[]).some(x=>/^YOU COACHED|YOUR /.test(x))).map(p=>p.n);
+  const big=(o.g||[])[0];const qr=[];
+  if(gm.tag)qr.push(`${gm.tag} (${gm.hi||0} ${gm.hl}, ${gm.lo||0} ${gm.ll}, ${gm.u||0} unknown)`);
+  if(big&&big[1].length>=3)qr.push(`${big[1].length} of them played together on ${big[0]}: expect chemistry`);
+  if(coached.length)qr.push(`You've coached: ${coached.join(', ')}`);
+  qr.push(known?`${known} of ${o.p.length} have played with or against our kids`:'No shared history with our kids found');
+  const norm=x=>String(x||'').toLowerCase().replace(/[^a-z]/g,'');const num=n=>((R||[]).find(r=>norm(r.n)===norm(n))||{}).num||'';
+  const ord=x=>x+(x==1?'st':x==2?'nd':x==3?'rd':'th');
+  const H=t=>`<h3 style="margin:14px 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase">${t}</h3>`;
+  return `${H('At a glance')}<div style="display:flex;flex-direction:column;gap:6px">${qr.map(x=>`<div style="background:var(--chip,rgba(127,127,127,.12));border-radius:10px;padding:8px 10px;font-weight:700;font-size:14px">${esc(x)}</div>`).join('')}</div>
+   ${(o.g||[]).length?`${H('Played together before')}${o.g.map(x=>`<div style="padding:5px 0;border-bottom:1px solid var(--line);font-size:14px"><b>${esc(x[0])}</b><div class="small">${esc(x[1].join(', '))}</div></div>`).join('')}`:''}
+   ${H(`Roster deep dive (${o.p.length})`)}
+   ${o.p.map(p=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:16px">${num(p.n)?'#'+esc(num(p.n))+' ':''}${esc(p.n)}</b>${p.gr?`<span class="small" style="font-weight:800">${ord(p.gr)} grade</span>`:''}</div>
+     ${(p.know||[]).length?p.know.map(x=>`<div style="font-size:14px;${/^YOU|YOUR/.test(x)?'color:#c8102e;font-weight:800':''}">${esc(x)}</div>`).join(''):'<div class="small">No connection to our kids found</div>'}
+     ${(p.now||[]).length?`<div class="small">Playing now: ${esc(p.now.join('; '))}</div>`:''}
+     <div class="small">${(p.pt||[]).length?'Past teams: '+esc(p.pt.join(' · ')):'No league history'}</div></div>`).join('')}
+   <p class="small" style="margin-top:8px">Grades are estimates from league history. Siblings are shared rare last names, so double-check.</p>`}
 function teamSheet(k,id){const tm=DIVT[id]||{name:id.split('|').pop(),full:''};const r=standRows(k).find(x=>x.id===id)||{w:0,l:0,t:0};const Gm=teamGames(k,id),R=rosterOf(k,id);
   const fd=d=>{const x=pd(d);return x.toLocaleDateString(undefined,{weekday:'short',month:'numeric',day:'numeric'})};
   let ov=document.getElementById('tmOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='tmOv';ov.className='hmore';
@@ -1125,8 +1144,8 @@ function teamSheet(k,id){const tm=DIVT[id]||{name:id.split('|').pop(),full:''};c
    <div style="display:flex;align-items:center;gap:12px;margin:4px 0 8px"><img src="${logoOf(id)}" alt="" style="width:56px;height:56px;object-fit:contain"><div><div style="font-size:22px;font-weight:900">${esc(tm.full||tm.name)}</div><div class="small">${esc(divOf(k))} · ${r.w}-${r.l}${r.t?'-'+r.t:''}${id===myId(k)?' · that’s us':''}</div></div></div>
    <h3 style="margin:12px 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase">Schedule &amp; results</h3>
    ${Gm.length?Gm.map(g=>`<div style="display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)"><div style="width:78px" class="small">${esc(fd(g.d))}${g.t?'<br>'+t12(g.t):''}</div><img src="${logoOf(g.opp)}" alt="" style="width:26px;height:26px;object-fit:contain"><div style="flex:1;font-weight:700">${g.home?'vs':'@'} ${esc(g.oppName)}${g.cx?' <span class="small">(cancelled)</span>':''}</div><div style="font-weight:900;${g.done?(g.us>g.them?'color:#2e7d32':g.us<g.them?'color:#c62828':''):''}">${g.done?(g.us>g.them?'W':g.us<g.them?'L':'T')+' '+g.us+'-'+g.them:''}</div></div>`).join(''):`<p class="small">No games for them yet. Paste the division schedule on the Standings page to fill this in.</p>`}
-   <h3 style="margin:14px 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase">Roster${R.length?` (${R.length})`:''}</h3>
-   ${R.length?`<div style="columns:2;font-size:15px">${R.map(p=>`<div style="padding:2px 0">${p.num?'#'+esc(p.num)+' ':''}${esc(p.n)}</div>`).join('')}</div>`:'<p class="small">No roster on file for this team.</p>'}
+   ${id!==myId(k)&&scoutGlance(id,R)?scoutGlance(id,R):`<h3 style="margin:14px 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase">Roster${R.length?` (${R.length})`:''}</h3>
+   ${R.length?`<div style="columns:2;font-size:15px">${R.map(p=>`<div style="padding:2px 0">${p.num?'#'+esc(p.num)+' ':''}${esc(p.n)}</div>`).join('')}</div>`:'<p class="small">No roster on file for this team.</p>'}`}
    <button class="cl" style="margin-top:12px">Close</button></div>`;
   document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)ov.remove()};ov.querySelector('.cl').onclick=()=>ov.remove()}
 // paste parser for the league's division schedule: one game per line, needs a date and two of our division's team names; scores optional
