@@ -154,3 +154,5 @@ body:before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 .thhd{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}.thhd .chip{white-space:nowrap;flex:none}.thhd b{font-size:16px}.thhd .small{flex-basis:100%;margin-top:-4px}
 
 .ic{width:1.35em;height:1.35em;vertical-align:-.32em;object-fit:contain;display:inline-block}.gic{width:30px;height:30px;object-fit:contain;display:block}
+
+.top .rf{margin-left:auto}
