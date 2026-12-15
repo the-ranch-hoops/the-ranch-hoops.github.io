@@ -26,8 +26,30 @@ jobs:
         run: cd functions && npm install --no-audit --no-fund
       - name: Sign in to Google
         if: steps.key.outputs.ok
-        uses: google-github-actions/auth@v2
-        with: { credentials_json: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
+        env: { SA: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
+        run: |
+          # Copying from a terminal can add line breaks where long lines wrapped; strip those out.
+          python3 - <<'PY'
+          import os, json, base64
+          raw = os.environ['SA'].replace('\r', '').strip()
+          if not raw.startswith('{'):
+              raw = base64.b64decode(raw).decode()
+          out, ins, esc = [], False, False
+          for ch in raw:
+              if ins:
+                  if esc: esc = False
+                  elif ch == '\\': esc = True
+                  elif ch == '"': ins = False
+                  elif ch == '\n': continue
+              elif ch == '"': ins = True
+              out.append(ch)
+          k = json.loads(''.join(out))
+          assert k.get('type') == 'service_account' and 'BEGIN PRIVATE KEY' in k['private_key'], 'That does not look like a service account key'
+          path = os.path.join(os.environ['RUNNER_TEMP'], 'sa.json')
+          open(path, 'w').write(json.dumps(k))
+          open(os.environ['GITHUB_ENV'], 'a').write('GOOGLE_APPLICATION_CREDENTIALS=' + path + '\n')
+          print('Key OK for', k['client_email'])
+          PY
       - name: Deploy
         if: steps.key.outputs.ok
         run: npx --yes firebase-tools@14 deploy --only functions,firestore:rules --project mvyb-hoops --force --non-interactive
