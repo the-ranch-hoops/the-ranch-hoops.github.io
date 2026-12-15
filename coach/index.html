@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797232301"></script>
-<script src="../app/fb.js?v=1797232301"></script>
+<script src="../app/firebase-config.js?v=1797301223"></script>
+<script src="../app/fb.js?v=1797301223"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -1894,6 +1894,31 @@ function seedResults1212(){try{
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedResults1212,9000)});
 
 /* ---------- One-time: put Wyatt Fowler (#23) back on the Lakers roster (removed by mistake 12/13) ---------- */
+const PICS={buf:{t:'9:10 AM',w:'right after our 8:00 AM game, in the same building',j:' We’re the home team (white) for the game, so bring the black side ready for photos.'},
+ lal:{t:'11:30 AM',w:'after our 10:45 AM game at Thompson Middle School, so head straight over to Murrieta Valley High when the game ends',j:''},
+ nug:{t:'12:00 PM',w:'before our 12:35 PM game at Thompson Middle School, so plan to be at Murrieta Valley High by about 11:50 and go straight to Thompson after',j:''}};
+function picsText(k){const x=PICS[k];return {title:`📸 Picture day: Sat, Jan 9 at ${x.t}`,
+ body:`Team and individual pictures are Saturday, January 9, at Murrieta Valley High School. Our photo time is ${x.t}, ${x.w}.
+
+Where: Murrieta Valley High, downstairs gym entrance at the Breeze Way, 42200 Nighthawk Way, Murrieta, CA 92562.
+
+What to wear: dark (away) jersey. The whole team needs to match.${x.j}
+
+Ordering: picture packages are not included with registration. Order ahead at https://shop.thop.com/ordering/with?key=948JVEA6 (or go to shop.thop.com and enter code 948JVEA6). You can also pay cash or check on picture day.
+
+Can’t make it? Make-up picture day is Saturday, January 16, 10:00 AM to 12:00 PM. You can also book an in-studio appointment at the photographer’s San Jacinto office by January 16 (Tuesday to Friday, 10:00 AM to 4:30 PM; booking reopens January 7). Call 951-654-9999 or go to https://thop.com/contact.
+
+Questions about pictures go to the photographer (The House of Portraits): 951-566-4483.`,
+ chat:`📸 Picture day is Sat, Jan 9 at Murrieta Valley High (downstairs gym, Breeze Way entrance). Our photo time is ${x.t}. Dark (away) jerseys, whole team matching.${x.j} Order link, make-up day and details are in News.`}}
+async function seedPics(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.pic1'))return;
+  for(const k of ['buf','lal','nug']){const ex=await db.collection(`teams/${k}/posts`).where('seed','==','pics0109').limit(1).get();if(ex.size)continue;
+    const x=picsText(k),at=Date.now(),me=FB.auth.currentUser.uid,nm=FB.auth.currentUser.displayName||'Coach';
+    await db.collection(`teams/${k}/posts`).doc().set({kind:'team',title:x.title,body:x.body,pinned:true,notify:true,files:[],at,by:me,byName:nm,seed:'pics0109'});
+    await db.collection(`teams/${k}/chat`).doc().set({uid:me,name:nm,text:x.chat,at:at+1})}
+  localStorage.setItem('seed.pic1','1');
+}catch(e){console.log('seedPics',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedPics,7000)});
 function seedWyatt(){try{
   if(!db||!FB.auth.currentUser||localStorage.getItem('seed.wy1'))return;
   const s=S.t&&S.t.lal;if(!s||!s.roster||!s.roster.length){setTimeout(seedWyatt,2000);return}
