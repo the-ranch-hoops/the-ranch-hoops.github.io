@@ -54,6 +54,8 @@ const EXTRA_EV={
  buf:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'09:10',title:'Picture day',short:'Pics',note:'Right after our 8:00 AM game at the same school. Dark (away) jerseys, whole team matching: flip to the black side after the game. Order at shop.thop.com, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)],
  lal:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'11:30',title:'Picture day',short:'Pics',note:'Right after our 10:45 AM game at Thompson. MVHS is a 1 to 2 minute drive, so head straight over. Dark (away) jerseys, whole team matching. Order at shop.thop.com, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)],
  nug:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'12:00',title:'Picture day',short:'Pics',note:'Before our 12:35 PM game at Thompson. Be at MVHS by about 11:50 in dark (away) jerseys, then drive over to Thompson (1 to 2 minutes) for warm-ups. Order at shop.thop.com, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)]};
+function teamEvents(k){const ti=TINFO[k]||{},mine=ti.events||[],gone=ti.evGone||[];
+  return mine.concat((EXTRA_EV[k]||[]).filter(x=>!gone.includes(x.id)&&!mine.some(m=>m.id===x.id))).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at))}
 function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date();today.setHours(0,0,0,0);
   G(k).forEach(g=>{const date=gYmd(g);if(!date||g.hidden)return;const b=S.box[boxId(k,g)]||{};
     ev.push({id:'g_'+date+'_'+String(g.sid||g.opp||'').replace(/[^A-Za-z0-9]+/g,''),type:'game',date,start:to24(g.time),opp:g.opp||'',oppShort:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha||'',gym:g.gym||'',court:g.court||'',jersey:g.jersey||(g.ha==='HOME'?t.light:t.dark)||'',us:b.us??'',them:b.them??'',oppRec:g.sid?recOf(k,g.sid):'',note:g.note||'',cancelled:!!g.cancelled,video:/^https:\/\//.test(b.video||'')?b.video:''})});
@@ -64,7 +66,7 @@ function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date(
     if(date>gymThru(k))continue;
     slots().forEach(sl=>{if(sl.team!==k||sl.dow!==d.getDay())return;const id=prId(k,date,sl.start);if(S.prs[id])return;ev.push({id:'p_'+id,type:'practice',date,start:sl.start,end:sl.end,loc:sl.loc||''})})}
   Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date||p.hidden)return;if(p.cancelled&&(p.date>gymThru(k)||((TINFO[k]||{}).off||[]).some(o=>p.date>=o.from&&p.date<=o.to&&o.scope!=='games')))return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
-  (EXTRA_EV[k]||[]).forEach(x=>ev.push(Object.assign({type:'event'},x)));
+  teamEvents(k).forEach(x=>ev.push(Object.assign({type:'event'},x)));
   ev.sort((a,b)=>(a.date+(a.start||a.at||'')).localeCompare(b.date+(b.start||b.at||'')));
   const sl=slots().filter(s=>s.team===k).map(s=>({day:DOWN[s.dow],start:s.start,end:s.end,loc:s.loc}));
   return {events:ev,slots:sl,coach:kit.coach||t.coach,info:(TINFO[k]||{}).info||'',off:((TINFO[k]||{}).off||[]),arrive:((TINFO[k]||{}).arrive||''),gymThru:gymThru(k)}}
@@ -226,6 +228,12 @@ function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div c
      <div class="fields" style="margin-top:8px"><div class="f w2"><label for="paOffL">What it is</label><input id="paOffL" placeholder="Holiday break"></div><div class="f"><label for="paOffF">From</label><input type="date" id="paOffF"></div><div class="f"><label for="paOffT">To</label><input type="date" id="paOffT"></div>
       <div class="f w2"><label for="paOffS">Applies to</label><select id="paOffS"><option value="practice">No practice</option><option value="all">No practice or games</option><option value="games">No games</option></select></div></div>
      <div class="btnrow"><button class="btn sm" id="paOffAdd">Add week off</button><label class="ck"><input type="checkbox" id="paOffAll"> All three teams</label><span class="small" id="paOffM"></span></div>
+     <h3 class="pbg">Team events</h3><p class="small">Picture day, parties, banquets, team dinners. They show on parents’ schedule and calendar with RSVP, Directions and Add to calendar, and get a reminder at 7 PM the night before.</p>
+     <div id="paEv">${teamEvents(k).map(e=>`<div class="mrow"><div><b>${esc(e.title)}</b> <span class="small">${fmtD(e.date)} · ${t12(e.at)}${e.end?' – '+t12(e.end):''}${e.loc?' · '+esc(e.loc):''}</span></div><span style="display:flex;flex-direction:column;gap:6px;flex-shrink:0"><button class="btn ghost sm" data-eve="${esc(e.id)}">Edit</button><button class="btn ghost sm" data-evx="${esc(e.id)}">Remove</button></span></div>`).join('')||'<p class="small">None yet.</p>'}</div>
+     <div class="fields" style="margin-top:8px"><div class="f w2"><label for="paEvT">What it is</label><input id="paEvT" placeholder="End-of-season party"></div><div class="f"><label for="paEvD">Date</label><input type="date" id="paEvD"></div><div class="f"><label for="paEvS">Starts</label><input type="time" id="paEvS"></div><div class="f"><label for="paEvE">Ends (optional)</label><input type="time" id="paEvE"></div>
+      <div class="f w2"><label for="paEvL">Where</label><input id="paEvL" placeholder="Round Table Pizza, Murrieta"></div><div class="f w2"><label for="paEvA">Address or directions (optional)</label><input id="paEvA" placeholder="39XXX Main St, Murrieta, CA"></div>
+      <div class="f w4"><label for="paEvN">Note for parents (optional)</label><textarea id="paEvN" rows="3" placeholder="Bring a side dish. Siblings welcome."></textarea></div></div>
+     <div class="btnrow"><button class="btn sm" id="paEvAdd">Add event</button><button class="btn ghost sm" id="paEvCx" hidden>Cancel edit</button><label class="ck"><input type="checkbox" id="paEvAll"> All three teams</label><label class="ck"><input type="checkbox" id="paEvNews" checked> Also post to News (sends an alert)</label><span class="small" id="paEvM"></span></div>
      <h3 class="pbg">Move data from the old Claude Hub</h3><p class="small">One time only: pick the <b>hub-export.json</b> file Claude gave you.</p>
      <label class="btn ghost sm" style="cursor:pointer;display:inline-flex">Import hub-export.json<input type="file" id="paImp" accept="application/json,.json" hidden></label><span class="small" id="paImpM"></span>
    </div></div>`;
@@ -267,6 +275,21 @@ function renderParents(){const k=cur,t=T();if(!db){$('paBody').innerHTML='<div c
   $('paArr').onchange=e=>saveT(k,{arrive:e.target.value});
   $('paGym').onchange=async e=>{for(const kk of ($('paGymAll').checked?ORDER:[k]))await saveT(kk,{gymThru:e.target.value});renderParents()};
   document.querySelectorAll('[data-offx]').forEach(b=>b.onclick=async()=>{const L=((TINFO[k]||{}).off||[]).slice();L.splice(+b.dataset.offx,1);await saveT(k,{off:L});renderParents()});
+  let evEdit=null;
+  const evFill=e=>{evEdit=e?e.id:null;$('paEvT').value=e?e.title:'';$('paEvD').value=e?e.date:'';$('paEvS').value=e?e.at:'';$('paEvE').value=e?(e.end||''):'';$('paEvL').value=e?(e.loc||''):'';$('paEvA').value=e?(e.addr||''):'';$('paEvN').value=e?(e.note||''):'';
+    $('paEvAdd').textContent=e?'Save changes':'Add event';$('paEvCx').hidden=!e;$('paEvNews').checked=!e;$('paEvAll').checked=false;$('paEvAll').parentNode.style.display=e?'none':'';if(e)$('paEvT').scrollIntoView({block:'center'})};
+  document.querySelectorAll('[data-eve]').forEach(b=>b.onclick=()=>evFill(teamEvents(k).find(x=>x.id===b.dataset.eve)));
+  $('paEvCx').onclick=()=>evFill(null);
+  document.querySelectorAll('[data-evx]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove for sure?';return}const id=b.dataset.evx,ti=TINFO[k]||{};
+    await saveT(k,{events:(ti.events||[]).filter(x=>x.id!==id),evGone:(ti.evGone||[]).concat(id)});renderParents()});
+  $('paEvAdd').onclick=async()=>{const title=$('paEvT').value.trim(),date=$('paEvD').value,at=$('paEvS').value;
+    if(!title||!date||!at){$('paEvM').textContent=' Add what it is, the date and the start time.';return}
+    const ev={id:evEdit||('x_'+Date.now().toString(36)),date,at,end:$('paEvE').value||'',title,short:title.split(/\s+/)[0].slice(0,7),loc:$('paEvL').value.trim(),addr:$('paEvA').value.trim(),note:$('paEvN').value.trim()};
+    const teams=evEdit?[k]:($('paEvAll').checked?ORDER.slice():[k]),news=$('paEvNews').checked;$('paEvAdd').disabled=true;$('paEvM').textContent=' Saving…';
+    try{for(const kk of teams){const ti=TINFO[kk]||{};await saveT(kk,{events:(ti.events||[]).filter(x=>x.id!==ev.id).concat(ev)})}
+      if(news){const when=`${new Date(date+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} at ${t12(at)}`;
+        await savePost({kind:'team',teams,title:`📅 ${title}: ${when}`,body:[ev.loc&&('Where: '+ev.loc+(ev.addr?', '+ev.addr:'')),ev.note,'It’s on the Schedule tab, where you can RSVP and add it to your calendar.'].filter(Boolean).join('\n\n'),pinned:false,notify:true,files:[]})}
+      renderParents()}catch(x){$('paEvAdd').disabled=false;$('paEvM').textContent=' Didn’t save: '+(x.message||x.code||x)}};
   $('paOffAdd').onclick=async()=>{const f=$('paOffF').value,t=$('paOffT').value||f,l=$('paOffL').value.trim()||'Week off',sc=$('paOffS').value;if(!f){$('paOffM').textContent=' Pick a start date.';return}
     for(const kk of ($('paOffAll').checked?ORDER:[k])){const L=((TINFO[kk]||{}).off||[]).concat({from:f<=t?f:t,to:f<=t?t:f,label:l,scope:sc}).sort((a,b)=>a.from.localeCompare(b.from));await saveT(kk,{off:L})}renderParents()};
   wireMics($('paBody'))}
