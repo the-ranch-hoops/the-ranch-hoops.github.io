@@ -102,7 +102,7 @@ function render(){if(!st.member||st.member.status!=='ok')return;
   ({sched:vSched,news:vNews,chat:vChat,team:vTeam,stand:vStand,me:vMe})[st.view]();
   if(st.lastView===st.view)window.scrollTo(0,y);st.lastView=st.view;appBadge()}
 
-function events(){return ((st.feed&&st.feed.events)||[]).slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))}
+function events(){return ((st.feed&&st.feed.events)||[]).map(e=>e.type==='event'&&!e.start?Object.assign({},e,{start:e.at||''}):e).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))}
 function myPlayers(){return (st.member&&st.member.players)||[]}
 function rsvpOf(ev,pl){const d=st.rsvp[st.user.uid];return d&&d.r&&d.r[ev]&&d.r[ev][pl]||''}
 function sameP(a,b){a=String(a||'').trim().toLowerCase();b=String(b||'').trim().toLowerCase();return !!a&&(a===b||a.split(' ')[0]===b.split(' ')[0]&&(a.indexOf(' ')<0||b.indexOf(' ')<0))}
@@ -138,7 +138,7 @@ const MONTHS=['January','February','March','April','May','June','July','August',
 function vSched(){const all=events(),today=ymd(new Date());const offs=offList();
   const nx=all.find(e=>e.date>=today&&!e.cancelled);
   let h='';
-  if(nx){const ab=arriveBy(nx);h+=`<button class="card next ev" data-ev="${esc(nx.id)}" style="display:block;padding:16px"><div class="k">Next up · ${nx.date===today?'Today':longDate(nx.date)}</div><div class="t disp"><span class="skw">${nx.type==='game'?evTitle(nx):'Practice'}</span></div>
+  if(nx){const ab=arriveBy(nx);h+=`<button class="card next ev" data-ev="${esc(nx.id)}" style="display:block;padding:16px"><div class="k">Next up · ${nx.date===today?'Today':longDate(nx.date)}</div><div class="t disp"><span class="skw">${nx.type==='practice'?'Practice':evTitle(nx)}</span></div>
     <div class="m">${t12(nx.start)}${nx.end?' – '+t12(nx.end):''}${ab?` · <b>arrive by ${ab}</b>`:''}<br>${esc(nx.type==='game'?nx.gym:nx.loc||'')}</div>
     ${nx.type==='game'?`<div class="nxk">${jersey(nx,true)}${nx.court?`<span class="ct">Court <b>${esc(nx.court)}</b></span>`:''}</div>`:''}${nx.type==='game'&&logo(nx.logo)?`<img class="lg" src="${logo(nx.logo)}" alt="">`:''}</button>`}
   h+=`<div class="chips"><button class="chip ${st.cal?'':'on'}" data-cal="0">List</button><button class="chip ${st.cal?'on':''}" data-cal="1">Calendar</button><span style="width:8px"></span>${st.cal?'':[['all','All'],['game','Games'],['practice','Practices']].map(([k,n])=>`<button class="chip ${st.filter===k?'on':''}" data-f="${k}">${n}</button>`).join('')}</div>`;
@@ -162,7 +162,7 @@ function calView(all,offs){const t=new Date();const base=new Date(t.getFullYear(
   let h=`<div class="card cal"><div class="calh"><button class="chip" data-cm="-1" aria-label="Previous month">‹</button><b>${MONTHS[m]} ${y}</b><button class="chip" data-cm="1" aria-label="Next month">›</button></div><div class="calg">${['S','M','T','W','T','F','S'].map(x=>`<div class="cdw">${x}</div>`).join('')}`;
   for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const s=ymd(d);const evs=all.filter(e=>e.date===s);const off=offs.find(o=>s>=o.from&&s<=o.to);
     if(i>=35&&d.getMonth()!==m)break;
-    h+=`<div class="cd ${d.getMonth()!==m?'om':''} ${s===today?'td':''} ${off?'offd':''}"><div class="cn">${d.getDate()}</div>${evs.map(e=>`<button class="ce ${e.type==='game'?'g':'p'} ${e.cancelled?'x':''}" data-ev="${esc(e.id)}">${e.type==='game'?(logo(e.logo)?`<img src="${logo(e.logo)}" alt="">`:'')+t12(e.start).replace(/\s?[AP]M/,''):'Prac'}</button>`).join('')}${off&&!evs.length?`<div class="co">${off.kind==='bye'?'No game':'Off'}</div>`:''}</div>`}
+    h+=`<div class="cd ${d.getMonth()!==m?'om':''} ${s===today?'td':''} ${off?'offd':''}"><div class="cn">${d.getDate()}</div>${evs.map(e=>`<button class="ce ${e.type==='game'?'g':'p'} ${e.cancelled?'x':''}" data-ev="${esc(e.id)}">${e.type==='game'?(logo(e.logo)?`<img src="${logo(e.logo)}" alt="">`:'')+t12(e.start).replace(/\s?[AP]M/,''):e.type==='event'?esc(e.short||'Event'):'Prac'}</button>`).join('')}${off&&!evs.length?`<div class="co">${off.kind==='bye'?'No game':'Off'}</div>`:''}</div>`}
   h+=`</div><div class="calk"><span><i class="g"></i>Game</span><span><i class="p"></i>Practice</span><span><i class="o"></i>Off / no game</span></div></div>`;
   const mo=offs.filter(o=>pd(o.from).getMonth()===m||pd(o.to).getMonth()===m);if(mo.length)h+=mo.map(offRow).join('');
   return h}
@@ -171,7 +171,7 @@ function openEvent(id){const e=events().find(x=>x.id===id);if(!e)return;
   const draw=()=>{const r=resultOf(e),c=counts(e.id),past=e.date<ymd(new Date()),where=e.type==='game'?e.gym:e.loc;
     const named=Object.values(st.rsvp).reduce((n,d)=>n,0);
     bg.innerHTML=`<div class="sheet"><div class="grab"></div>
-     <div class="ty ${e.type==='game'?'g':'p'}" style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase">${e.type==='game'?'Game':'Practice'}${e.cancelled?' · Cancelled':''}</div>
+     <div class="ty ${e.type==='game'?'g':'p'}" style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase">${e.type==='game'?'Game':e.type==='event'?'Team event':'Practice'}${e.cancelled?' · Cancelled':''}</div>
      <h2 class="disp" style="font-size:34px;margin:4px 0;display:flex;align-items:center;gap:10px">${e.type==='game'&&logo(e.logo)?`<img src="${logo(e.logo)}" style="width:44px;height:44px;object-fit:contain" alt="">`:''}<span class="skw">${evTitle(e)}</span></h2>
      ${r?`<div class="res ${r.c==='W'?'w':r.c==='L'?'l':''}" style="font-size:30px">${r.c==='W'?'Win':r.c==='L'?'Loss':'Tie'} ${r.u}-${r.o}</div>`:''}
      ${e.video&&/^https:\/\//.test(e.video)?`<a href="${esc(e.video)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0;padding:14px;border-radius:14px;background:#c4302b;color:#fff;font-weight:900;font-size:18px;text-decoration:none"><img class="ic" src="/app/ic/film.png" alt=""> Watch the game</a>`:''}
@@ -195,7 +195,7 @@ function icsDT(date,hm){return date.replace(/-/g,'')+'T'+(hm||'00:00').replace('
 function addMin(hm,m){let [h,x]=hm.split(':').map(Number);x+=h*60+m;return String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')}
 function downloadIcs(list,name){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MVYB Hoops//EN','CALSCALE:GREGORIAN',
   'BEGIN:VTIMEZONE','TZID:America/Los_Angeles','BEGIN:STANDARD','DTSTART:19701101T020000','RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU','TZOFFSETFROM:-0700','TZOFFSETTO:-0800','END:STANDARD','BEGIN:DAYLIGHT','DTSTART:19700308T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU','TZOFFSETFROM:-0800','TZOFFSETTO:-0700','END:DAYLIGHT','END:VTIMEZONE'];
-  list.forEach(e=>{const t=(e.type==='game'?`${TM.short}: ${e.ha==='HOME'?'vs':'@'} ${e.oppShort||e.opp}`:`${TM.short} practice`);
+  list.forEach(e=>{const t=(e.type==='game'?`${TM.short}: ${e.ha==='HOME'?'vs':'@'} ${e.oppShort||e.opp}`:e.type==='event'?`${TM.short}: ${e.title||'Team event'}`:`${TM.short} practice`);
     L.push('BEGIN:VEVENT','UID:'+e.id+'@mvyb-hoops','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;TZID=America/Los_Angeles:'+icsDT(e.date,e.start),'DTEND;TZID=America/Los_Angeles:'+icsDT(e.date,e.end||addMin(e.start,60)),
       'SUMMARY:'+icsEsc(t),'LOCATION:'+icsEsc(e.type==='game'?[e.gym,e.court?'Court '+e.court:''].filter(Boolean).join(' '):e.loc),'DESCRIPTION:'+icsEsc(e.type==='game'?'Wear '+(e.jersey||''):(e.note||'')),'END:VEVENT')});
   L.push('END:VCALENDAR');const blob=new Blob([L.join('\r\n')],{type:'text/calendar'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(name||'schedule').replace(/[^\w\- ]+/g,'')+'.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}

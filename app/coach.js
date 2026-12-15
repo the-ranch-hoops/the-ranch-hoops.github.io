@@ -48,6 +48,12 @@ async function loadScout(){try{const s=await db.doc('config/scout').get();if(s.e
 /* ---------- build what parents see ---------- */
 function to24(t){const m=String(t||'').match(/(\d+):(\d+)\s*(AM|PM)/i);if(!m)return '00:00';let h=+m[1]%12;if(/pm/i.test(m[3]))h+=12;return String(h).padStart(2,'0')+':'+m[2]}
 const DOWN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+// one-off team events (picture day, etc.). "at" instead of "start" so older reminder code skips them.
+const PIC_LOC={loc:'Murrieta Valley High School',addr:'Downstairs gym, Breeze Way entrance · 42200 Nighthawk Way, Murrieta, CA 92562'};
+const EXTRA_EV={
+ buf:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'09:10',title:'Picture day',short:'Pics',note:'Right after our 8:00 AM game at the same school. Dark (away) jerseys, whole team matching: flip to the black side after the game. Order at shop.thop.com, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)],
+ lal:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'11:30',title:'Picture day',short:'Pics',note:'Right after our 10:45 AM game at Thompson. MVHS is a 1 to 2 minute drive, so head straight over. Dark (away) jerseys, whole team matching. Order at shop.thop.com, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)],
+ nug:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'12:00',title:'Picture day',short:'Pics',note:'Before our 12:35 PM game at Thompson. Be at MVHS by about 11:50 in dark (away) jerseys, then drive over to Thompson (1 to 2 minutes) for warm-ups. Order at shop.thop.com, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)]};
 function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date();today.setHours(0,0,0,0);
   G(k).forEach(g=>{const date=gYmd(g);if(!date||g.hidden)return;const b=S.box[boxId(k,g)]||{};
     ev.push({id:'g_'+date+'_'+String(g.sid||g.opp||'').replace(/[^A-Za-z0-9]+/g,''),type:'game',date,start:to24(g.time),opp:g.opp||'',oppShort:oppShort(g),logo:(g.sid&&TEAMLOGO[g.sid])||g.logo||'',ha:g.ha||'',gym:g.gym||'',court:g.court||'',jersey:g.jersey||(g.ha==='HOME'?t.light:t.dark)||'',us:b.us??'',them:b.them??'',oppRec:g.sid?recOf(k,g.sid):'',note:g.note||'',cancelled:!!g.cancelled,video:/^https:\/\//.test(b.video||'')?b.video:''})});
@@ -58,7 +64,8 @@ function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date(
     if(date>gymThru(k))continue;
     slots().forEach(sl=>{if(sl.team!==k||sl.dow!==d.getDay())return;const id=prId(k,date,sl.start);if(S.prs[id])return;ev.push({id:'p_'+id,type:'practice',date,start:sl.start,end:sl.end,loc:sl.loc||''})})}
   Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date||p.hidden)return;if(p.cancelled&&(p.date>gymThru(k)||((TINFO[k]||{}).off||[]).some(o=>p.date>=o.from&&p.date<=o.to&&o.scope!=='games')))return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
-  ev.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  (EXTRA_EV[k]||[]).forEach(x=>ev.push(Object.assign({type:'event'},x)));
+  ev.sort((a,b)=>(a.date+(a.start||a.at||'')).localeCompare(b.date+(b.start||b.at||'')));
   const sl=slots().filter(s=>s.team===k).map(s=>({day:DOWN[s.dow],start:s.start,end:s.end,loc:s.loc}));
   return {events:ev,slots:sl,coach:kit.coach||t.coach,info:(TINFO[k]||{}).info||'',off:((TINFO[k]||{}).off||[]),arrive:((TINFO[k]||{}).arrive||''),gymThru:gymThru(k)}}
 function gymThru(k){const v=(TINFO[k]||{}).gymThru;if(v)return v;const t=new Date();return ymd(new Date(t.getFullYear(),t.getMonth()+1,0))}

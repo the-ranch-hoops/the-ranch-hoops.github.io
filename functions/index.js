@@ -80,6 +80,7 @@ function mins(hm) { const [h, m] = (hm || '0:0').split(':').map(Number); return 
 function hm(n) { return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); }
 function sendAt(e, arrive) {
   const tip = mins(e.start);
+  if (e.type === 'event') return { at: ptMs(prevDay(e.date), '19:00'), eve: true };
   if (e.type === 'game') {
     if (tip < 10 * 60 + 30) return { at: ptMs(prevDay(e.date), '19:00'), eve: true };
     if (tip <= 13 * 60) return { at: ptMs(e.date, '08:00') };
@@ -97,7 +98,8 @@ exports.gameDay = onSchedule({ schedule: 'every 15 minutes', timeZone: TZ, regio
     const f = await db.doc(`teams/${t}/public/feed`).get();
     if (!f.exists) continue;
     const feed = f.data(), arrive = +feed.arrive || 0;
-    for (const e of (feed.events || [])) {
+    for (let e of (feed.events || [])) {
+      if (e.type === 'event' && !e.start && e.at) e = Object.assign({}, e, { start: e.at });
       if (e.cancelled || !e.date || !e.start) continue;
       const start = ptMs(e.date, e.start);
       if (start < now + 45 * 60000 || start > now + 30 * 3600000) continue; // too close to bother, or too far off
@@ -108,7 +110,10 @@ exports.gameDay = onSchedule({ schedule: 'every 15 minutes', timeZone: TZ, regio
       const claimed = await db.runTransaction(async tx => { const s = await tx.get(ref); if (s.exists) return false; tx.set(ref, { at: now, ev: e.id }); return true; });
       if (!claimed) continue;
       const when = eve || e.date !== new Date(now).toLocaleDateString('en-CA', { timeZone: TZ }) ? 'tomorrow' : 'today';
-      if (e.type === 'game') {
+      if (e.type === 'event') {
+        await sendTeam(t, `${SHORT[t]} ${cl(e.title).toLowerCase() || 'team event'} ${when} · ${t12(e.start)}`,
+          `${cl(e.loc) || 'See the app for the location'}.${cl(e.note) ? ' ' + cl(e.note).slice(0, 140) : ''}`, 'rem-' + key);
+      } else if (e.type === 'game') {
         const ab = arrive ? hm(mins(e.start) - arrive) : '';
         await sendTeam(t, `${SHORT[t]} game ${when} · ${t12(e.start)} ${cl(e.oppShort || e.opp) ? (e.ha === 'HOME' ? ' vs ' : ' @ ') + cl(e.oppShort || e.opp) : ''}`.replace(/ +/g, ' '),
           `${ab ? 'Arrive by ' + t12(ab) + ' at ' : 'At '}${cl(e.gym) || 'the gym listed in the app'}${cl(e.court) ? ', Court ' + cl(e.court) : ''}. Wear ${cl(e.jersey) || 'your game jersey'}. Bring a ${BALL[t]} and water.`, 'rem-' + key);
