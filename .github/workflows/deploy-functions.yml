@@ -1,0 +1,33 @@
+# Deploys the push-alert code (functions/) to Firebase whenever it changes on main.
+# Needs one repo secret: FIREBASE_SERVICE_ACCOUNT (the JSON key for a Google service account
+# with Firebase deploy rights on mvyb-hoops). Until that secret exists, this job just skips.
+name: Deploy alerts (Firebase functions)
+on:
+  push:
+    branches: [main]
+    paths: ['functions/**', 'firebase.json', 'firestore.rules']
+  workflow_dispatch:
+concurrency: deploy-functions
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for the deploy key
+        id: key
+        env: { SA: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
+        run: if [ -n "$SA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "No FIREBASE_SERVICE_ACCOUNT secret yet, skipping."; fi
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ok
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.ok
+        with: { node-version: 22 }
+      - name: Install function packages
+        if: steps.key.outputs.ok
+        run: cd functions && npm install --no-audit --no-fund
+      - name: Sign in to Google
+        if: steps.key.outputs.ok
+        uses: google-github-actions/auth@v2
+        with: { credentials_json: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
+      - name: Deploy
+        if: steps.key.outputs.ok
+        run: npx --yes firebase-tools@14 deploy --only functions,firestore:rules --project mvyb-hoops --force --non-interactive
