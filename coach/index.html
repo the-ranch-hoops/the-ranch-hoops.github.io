@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797396400"></script>
-<script src="../app/fb.js?v=1797396400"></script>
+<script src="../app/firebase-config.js?v=1797399053"></script>
+<script src="../app/fb.js?v=1797399053"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -1137,17 +1137,20 @@ function scoutGlance(id,R){const o=SCOUT&&SCOUT[id];if(!o||!(o.p||[]).length)ret
      ${(p.now||[]).length?`<div class="small">Playing now: ${esc(p.now.join('; '))}</div>`:''}
      <div class="small">${(p.pt||[]).length?'Past teams: '+esc(p.pt.join(' · ')):'No league history'}</div></div>`).join('')}
    <p class="small" style="margin-top:8px">Grades are estimates from league history. Siblings are shared rare last names, so double-check.</p>`}
-function teamSheet(k,id){const tm=DIVT[id]||{name:id.split('|').pop(),full:''};const r=standRows(k).find(x=>x.id===id)||{w:0,l:0,t:0};const Gm=teamGames(k,id),R=rosterOf(k,id);
+function teamSheet(k,id,trail){trail=trail||[];const tm=DIVT[id]||{name:id.split('|').pop(),full:''};const r=standRows(k).find(x=>x.id===id)||{w:0,l:0,t:0};const Gm=teamGames(k,id),R=rosterOf(k,id);
   const fd=d=>{const x=pd(d);return x.toLocaleDateString(undefined,{weekday:'short',month:'numeric',day:'numeric'})};
   let ov=document.getElementById('tmOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='tmOv';ov.className='hmore';
   ov.innerHTML=`<div class="hms" style="max-height:88vh;overflow:auto"><div class="grab"></div>
+   ${trail.length?`<button class="btn ghost sm" id="tmBack" style="margin-bottom:6px">‹ Back to ${esc((DIVT[trail[trail.length-1]]||{}).name||'previous team')}</button>`:''}
    <div style="display:flex;align-items:center;gap:12px;margin:4px 0 8px"><img src="${logoOf(id)}" alt="" style="width:56px;height:56px;object-fit:contain"><div><div style="font-size:22px;font-weight:900">${esc(tm.full||tm.name)}</div><div class="small">${esc(divOf(k))} · ${r.w}-${r.l}${r.t?'-'+r.t:''}${id===myId(k)?' · that’s us':''}</div></div></div>
    <h3 style="margin:12px 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase">Schedule &amp; results</h3>
-   ${Gm.length?Gm.map(g=>`<div style="display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)"><div style="width:78px" class="small">${esc(fd(g.d))}${g.t?'<br>'+t12(g.t):''}</div><img src="${logoOf(g.opp)}" alt="" style="width:26px;height:26px;object-fit:contain"><div style="flex:1;font-weight:700">${g.home?'vs':'@'} ${esc(g.oppName)}${g.cx?' <span class="small">(cancelled)</span>':''}</div><div style="font-weight:900;${g.done?(g.us>g.them?'color:#2e7d32':g.us<g.them?'color:#c62828':''):''}">${g.done?(g.us>g.them?'W':g.us<g.them?'L':'T')+' '+g.us+'-'+g.them:''}</div></div>`).join(''):`<p class="small">No games for them yet. Paste the division schedule on the Standings page to fill this in.</p>`}
+   ${Gm.length?Gm.map(g=>`<div data-tmo="${esc(g.opp)}" role="button" tabindex="0" style="display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer"><div style="width:78px" class="small">${esc(fd(g.d))}${g.t?'<br>'+t12(g.t):''}</div><img src="${logoOf(g.opp)}" alt="" style="width:26px;height:26px;object-fit:contain"><div style="flex:1;font-weight:700">${g.home?'vs':'@'} ${esc(g.oppName)}${g.cx?' <span class="small">(cancelled)</span>':''}</div><div style="font-weight:900;${g.done?(g.us>g.them?'color:#2e7d32':g.us<g.them?'color:#c62828':''):''}">${g.done?(g.us>g.them?'W':g.us<g.them?'L':'T')+' '+g.us+'-'+g.them:''}</div><div class="small" style="font-size:20px;opacity:.5">›</div></div>`).join(''):`<p class="small">No games for them yet. Paste the division schedule on the Standings page to fill this in.</p>`}
    ${id!==myId(k)&&scoutGlance(id,R)?scoutGlance(id,R):`<h3 style="margin:14px 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase">Roster${R.length?` (${R.length})`:''}</h3>
    ${R.length?`<div style="columns:2;font-size:15px">${R.map(p=>`<div style="padding:2px 0">${p.num?'#'+esc(p.num)+' ':''}${esc(p.n)}</div>`).join('')}</div>`:'<p class="small">No roster on file for this team.</p>'}`}
    <button class="cl" style="margin-top:12px">Close</button></div>`;
-  document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)ov.remove()};ov.querySelector('.cl').onclick=()=>ov.remove()}
+  document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)ov.remove()};ov.querySelector('.cl').onclick=()=>ov.remove();
+  ov.querySelectorAll('[data-tmo]').forEach(b=>b.onclick=()=>{if(DIVT[b.dataset.tmo]||b.dataset.tmo===myId(k))teamSheet(k,b.dataset.tmo,trail.concat(id))});
+  const bk=ov.querySelector('#tmBack');if(bk)bk.onclick=()=>teamSheet(k,trail[trail.length-1],trail.slice(0,-1))}
 // paste parser for the league's division schedule: one game per line, needs a date and two of our division's team names; scores optional
 // MVYB "BY DATE" schedule page: date header, then per game: VISITOR, score, HOME, score, "Gym --- Court N", time or FINAL. Fills every division we coach.
 function parseLeague(text){const L=text.split(/\n/).map(x=>x.replace(/\t/g,' ').trim());const MON={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
