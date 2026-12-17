@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797551425"></script>
-<script src="../app/fb.js?v=1797551425"></script>
+<script src="../app/firebase-config.js?v=1797551856"></script>
+<script src="../app/fb.js?v=1797551856"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -1984,6 +1984,25 @@ async function seedPr1216(){try{
   await ref.set(JSON.parse(JSON.stringify(doc)));localStorage.setItem('seed.pr1216','1');
 }catch(e){console.log('seedPr1216',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedPr1216,6000)});
+// one-time: 12/12 @ Air Force player stats from film review (points + free throws)
+const FILM1212={'Michael Sirios':[6,1,2],'Jaxon Forcone':[0,0,0],'Bodie DeMarco':[2,0,0],'Ethan Ong':[3,1,4],'Liam Loomis':[2,0,0],'Gideon Lizarraga':[7,3,4],'Dominic Forcone':[2,0,2],'Gage Boyer':null};
+async function seedBox1212(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.bx1212'))return;
+  if(typeof G!=='function'||typeof boxId!=='function'||!G('buf').length){setTimeout(seedBox1212,2000);return}
+  const g=G('buf').find(x=>gYmd(x)==='2026-12-12');if(!g){localStorage.setItem('seed.bx1212','1');return}
+  const id=boxId('buf',g),ref=db.doc('box/'+id),snap=await ref.get();
+  const b=snap.exists?snap.data():(S.box&&S.box[id])?JSON.parse(JSON.stringify(S.box[id])):{team:'buf',date:'2026-12-12',sid:g.sid||'',opp:g.opp,ha:g.ha,us:23,them:11,stats:{}};
+  b.stats=b.stats||{};
+  const names=(st('buf').roster||[]).map(p=>p.n).filter(Boolean);
+  Object.entries(FILM1212).forEach(([nm0,v])=>{const nm=names.find(n=>n.toLowerCase()===nm0.toLowerCase())||nm0;const r=b.stats[nm]=Object.assign({},b.stats[nm]||{});
+    if(v===null){r.dnp=true;r.min=0;['pts','ftm','fta'].forEach(f=>delete r[f]);return}
+    delete r.dnp;r.pts=v[0];r.ftm=v[1];r.fta=v[2]});
+  b.film='Player points and free throws from game film review (AI). Players total 22; the official league final is 23.';
+  b.at=Date.now();b.by=b.by||FB.auth.currentUser.uid;
+  await ref.set(JSON.parse(JSON.stringify(b)));if(S.box){S.box[id]=b;ls('box',S.box)}
+  localStorage.setItem('seed.bx1212','1');if(typeof renderAll==='function')renderAll();
+}catch(e){console.log('seedBox1212',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedBox1212,7000)});
 function seedWyatt(){try{
   if(!db||!FB.auth.currentUser||localStorage.getItem('seed.wy1'))return;
   const s=S.t&&S.t.lal;if(!s||!s.roster||!s.roster.length){setTimeout(seedWyatt,2000);return}
