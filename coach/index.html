@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797466122"></script>
-<script src="../app/fb.js?v=1797466122"></script>
+<script src="../app/firebase-config.js?v=1797551425"></script>
+<script src="../app/fb.js?v=1797551425"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -838,7 +838,7 @@ function preview(){
 function printDoc(kinds,title){const t=T();
   const css=$('sheetcss').textContent;const mixed=kinds.includes('sub')&&kinds.length>1;
   const page=mixed?'@page{size:letter landscape;margin:0}@page port{size:letter portrait;margin:0}.sheet.port{page:port}':(kinds[0]==='sub'?'@page{size:letter portrait;margin:0}':'@page{size:letter landscape;margin:0}');
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${FONTCSS}:root{--dfont:${t.font};--dskew:${t.skew}}body{margin:0;background:#fff}.d{font-family:var(--dfont),Impact,sans-serif;font-weight:900;display:inline-block;transform:skewX(var(--dskew))}${css}${page}.sheet{page-break-after:always;break-after:page}.sheet:last-child{page-break-after:auto;break-after:auto}@media screen{body{background:#888}.sheet{margin:16px auto;box-shadow:0 4px 18px rgba(0,0,0,.4)}}</style></head><body>${kinds.map(build).join('')}<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${FONTCSS}:root{--dfont:${t.font};--dskew:${t.skew}}*,*::before,*::after{box-sizing:border-box}body{margin:0;background:#fff}.d{font-family:var(--dfont),Impact,sans-serif;font-weight:900;display:inline-block;transform:skewX(var(--dskew))}${css}${page}.sheet{page-break-after:always;break-after:page}.sheet:last-child{page-break-after:auto;break-after:auto}@media screen{body{background:#888}.sheet{margin:16px auto;box-shadow:0 4px 18px rgba(0,0,0,.4)}}</style></head><body>${kinds.map(build).join('')}<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`
 }
 async function download(kinds){await prefetchGPlays();
   const t=T(),g=st().game;const name=`${t.short}_${(g.date||'game').replace(/[^0-9]+/g,'-').replace(/^-|-$/g,'')}_${kinds.length>1?'GameDay':kinds[0]}.html`;
