@@ -484,6 +484,25 @@ async function seedPics(){try{
   localStorage.setItem('seed.pic4','1');
 }catch(e){console.log('seedPics',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedPics,7000)});
+// one-time: tonight's Buffs practice (12/16) from the Texas Tech prep plan
+async function seedPr1216(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.pr1216'))return;
+  const id='buf_2026-12-16_1930',ref=db.doc('practices/'+id),ex=await ref.get(),old=ex.exists?ex.data():null;
+  const B=(cat,d,m,note)=>({cat,d,m,note});
+  const plan=[B('warm','trapesc',8,'Handlers: Bodie, Gideon, Michael, Ethan. Two retreat dribbles, never split the trap, ball out in 2 seconds.'),
+    B('fund','contact',10,'Liam, Dominic, Jaxon, Gage on the pad side: jump stop off two feet, chin it, finish through the bump. Guards run full-speed layups on the other side.'),
+    B('off','press3',12,'Bodie handles, Gideon flashes middle, Michael is the reverse. Half court = their backcourt: beat the trap to the half-court line.'),
+    B('shell','14low',6,'Liam sets it wide and rolls hard; a twin holds the opposite dunker spot.'),
+    B('shell','clear13',6,'Ethan’s set: Liam and a twin clear to the weak side; Bodie and Gideon stay wide for the kick-out.'),
+    B('fund','hitfirst',10,'Forearm to hip, two-hand board, outlet to the sideline. Weak side pinches in.'),
+    B('off','scrim',4,'4-on-4 half court: start every trip with Boulder or Ralphie, then flow.'),
+    B('fund','ftpress',4,'1-and-1s. Every miss = team baseline sprint. We shot 4 for 10 at the line vs Air Force.')];
+  const doc=Object.assign({},old||{},{id,team:'buf',date:'2026-12-16',start:'19:30',end:'20:30',loc:(old&&old.loc)||'Shivela Middle School (indoor)',
+    focus:'Saturday @ Texas Tech: beat the trap, finish through contact, hit first on the boards, make free throws.',plan,updatedAt:Date.now(),by:FB.auth.currentUser.uid});
+  if(old&&old.plan&&old.plan.length)doc.prevPlan=old.plan;
+  await ref.set(JSON.parse(JSON.stringify(doc)));localStorage.setItem('seed.pr1216','1');
+}catch(e){console.log('seedPr1216',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedPr1216,6000)});
 function seedWyatt(){try{
   if(!db||!FB.auth.currentUser||localStorage.getItem('seed.wy1'))return;
   const s=S.t&&S.t.lal;if(!s||!s.roster||!s.roster.length){setTimeout(seedWyatt,2000);return}
