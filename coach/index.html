@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797465994"></script>
-<script src="../app/fb.js?v=1797465994"></script>
+<script src="../app/firebase-config.js?v=1797466122"></script>
+<script src="../app/fb.js?v=1797466122"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -948,7 +948,8 @@ function renderPlan(){
        <input data-i="${i}" data-f="note" value="${esc(b.note||'')}" placeholder="Note for this block (who, groups, tweak)" style="margin-top:6px"></div>
       <div><input type="number" min="1" max="60" data-i="${i}" data-f="m" value="${b.m}" aria-label="Minutes"><div class="small">min</div></div>
       <div style="display:flex;flex-direction:column;gap:4px"><button class="btn ghost sm" data-up="${i}" title="Move up">▲</button><button class="btn ghost sm" data-rm="${i}" title="Remove">✕</button></div></div>`}).join('')}</div>
-   <div class="btnrow"><button class="btn ghost sm" id="bAdd">+ Add block</button><button class="btn ghost sm" id="bSug"><img class="ic" src="/app/ic/refresh.png" alt=""> Rebuild from notes</button><button class="btn ghost sm" id="bLast">⧉ Copy last practice</button></div>
+   <div class="btnrow"><button class="btn ghost sm" id="bAdd">+ Add block</button><button class="btn ghost sm" id="bSug"><img class="ic" src="/app/ic/refresh.png" alt=""> Rebuild from notes</button><button class="btn ghost sm" id="bLast">⧉ Copy last practice</button><button class="btn ghost sm" id="bPaste">📋 Paste a plan</button></div>
+    <div id="bPasteBox" hidden style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0"><label for="bPasteTx" style="font-weight:800">Paste a plan from Claude</label><textarea id="bPasteTx" rows="5" style="width:100%;margin-top:6px;font:12px ui-monospace,monospace" placeholder="MVYB-PLAN {…}"></textarea><div class="btnrow"><button class="btn sm" id="bPasteGo">Use this plan</button><button class="btn ghost sm" id="bPasteNo">Cancel</button></div></div>
    <div class="btnrow"><button class="btn" id="pSave">${isSug?'Save this plan':'Save changes'}</button><button class="btn gold" id="pDl">⬇ Download plan to print</button>${it.cancelled?'':'<button class="btn ghost" id="pDel">Cancel or remove this practice</button>'}<span class="small" id="pMsg"></span></div>
    <div id="pCx" hidden style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px">
     <label for="pWhy" style="font-weight:800">Why? <span class="small" style="font-weight:400">(optional — parents see this)</span></label>
@@ -962,6 +963,11 @@ function renderPlan(){
   box.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(i>0){[P[i-1],P[i]]=[P[i],P[i-1]];commit();renderPlan()}});
   $('bAdd').onclick=()=>{P.push({cat:'fund',d:DRILLS.find(x=>x.cat==='fund'&&x.lv.includes(t.lv)).id,m:8,note:''});commit();renderPlan()};
   $('bSug').onclick=()=>{const np=suggest(it.team,len,tags);P.splice(0,P.length,...np);commit();const msg=lastRebuild;renderPlan();$('pMsg').textContent=msg};
+  $('bPaste').onclick=()=>{$('bPasteBox').hidden=false;$('bPasteTx').focus()};$('bPasteNo').onclick=()=>{$('bPasteBox').hidden=true};
+  $('bPasteGo').onclick=()=>{let o;try{const t=$('bPasteTx').value.trim().replace(/^MVYB-PLAN\s*/,'');o=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}catch(e){$('pMsg').textContent='That doesn’t look like a plan. Copy the whole thing, from MVYB-PLAN to the last }.';return}
+    const bl=(o.plan||[]).filter(b=>b&&DRX(b.d)&&DRX(b.d).n).map(b=>({cat:b.cat||DRX(b.d).cat,d:b.d,m:Math.max(1,+b.m||DRX(b.d).min||5),note:String(b.note||'')}));
+    if(!bl.length){$('pMsg').textContent='No drills in that plan matched the drill library.';return}
+    P.splice(0,P.length,...bl);if(o.focus)$('pFocus').value=o.focus;commit();renderPractice();$('pMsg').textContent='Plan pasted ('+bl.length+' blocks). Tap Download plan to print.'};
   if($('bLast'))$('bLast').onclick=()=>{const prev=Object.values(S.prs).filter(p=>p.team===it.team&&p.id!==it.id&&p.plan&&p.plan.length&&!p.cancelled).sort((a,b)=>b.date.localeCompare(a.date))[0];if(!prev){$('pMsg').textContent='No earlier saved plan for this team yet.';return}P.splice(0,P.length,...JSON.parse(JSON.stringify(prev.plan)));commit();renderPlan();$('pMsg').textContent='Copied the '+prev.date+' plan — edit what changes this week.'};
   loadImgs(box);
   ['pDate','pStart','pEnd','pTeam','pLoc','pLocO','pFocus'].forEach(id=>$(id).onchange=()=>{commit();renderPractice()});
