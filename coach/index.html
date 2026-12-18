@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797552977"></script>
-<script src="../app/fb.js?v=1797552977"></script>
+<script src="../app/firebase-config.js?v=1797577296"></script>
+<script src="../app/fb.js?v=1797577296"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -2003,6 +2003,27 @@ async function seedBox1212(){try{
   localStorage.setItem('seed.bx1212d','1');if(typeof renderAll==='function')renderAll();
 }catch(e){console.log('seedBox1212',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedBox1212,7000)});
+// one-time: Buffs 12/19 @ Texas Tech: main = 8-player optimal, second lineup = Air Force rotation with Gage in Ethan's spots
+async function seedTT1219(){try{
+  if(!FB.auth.currentUser||localStorage.getItem('seed.tt1219'))return;
+  if(typeof st!=='function'||typeof G!=='function'||!G('buf').length||!(st('buf').roster||[]).length){setTimeout(seedTT1219,2000);return}
+  const k='buf',s=st(k),Q=nQ(k),R=s.roster,ix=n=>R.findIndex(p=>p.n&&p.n.toLowerCase().startsWith(n.toLowerCase()));
+  const gi=G(k).findIndex(g=>gYmd(g)==='2026-12-19');if(gi<0){localStorage.setItem('seed.tt1219','1');return}
+  const OPT={Bodie:['X','X','','X'],Gideon:['X','','X','X'],Michael:['','X','X','I'],Gage:['X','','X','O'],Liam:['X','X','','O'],Ethan:['','X','X','I'],Dominic:['X','','X',''],Jaxon:['','X','','X']};
+  const iE=ix('Ethan'),iG=ix('Gage');
+  // the live rotation is still the Air Force one if Gage sat and Ethan played
+  const cur=s.rot||{},played=i=>(cur[i]||[]).some(c=>c&&c!=='');
+  const af=(iE>=0&&iG>=0&&played(iE)&&!played(iG))?JSON.parse(JSON.stringify(cur)):null;
+  const main={};R.forEach((p,i)=>{main[i]=Array(Q).fill('')});Object.entries(OPT).forEach(([n,c])=>{const i=ix(n);if(i>=0)main[i]=c.slice()});
+  const P=R.map((p,i)=>i).filter(i=>R[i].n&&Object.keys(OPT).some(n=>R[i].n.toLowerCase().startsWith(n.toLowerCase())));
+  if(typeof rotValid==='function'&&!rotValid(k,main,P)){console.log('seedTT1219: optimal failed rule check');localStorage.setItem('seed.tt1219','1');return}
+  const key=P.map(i=>R[i].n).sort().join('|');s.opt=s.opt||{};s.opt[key]={};P.forEach(i=>s.opt[key][R[i].n]=main[i].slice());
+  s.gi=gi;s.game=Object.assign({},G(k)[gi]);s.rot=main;s.out={g:gkey(s.game),n:[]};s.sample=false;
+  if(af){const alt={};R.forEach((p,i)=>{alt[i]=(af[i]||Array(Q).fill('')).map(c=>c==='X'?'X':(c==='O'||c==='I')?'O':'')});alt[iG]=alt[iE].slice();alt[iE]=Array(Q).fill('');
+    s.alt={on:true,mode:'marks',rot:alt}}
+  s.ttNote=af?'af':'noaf';save();localStorage.setItem('seed.tt1219','1');if(typeof renderAll==='function')renderAll();
+}catch(e){console.log('seedTT1219',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedTT1219,8000)});
 function seedWyatt(){try{
   if(!db||!FB.auth.currentUser||localStorage.getItem('seed.wy1'))return;
   const s=S.t&&S.t.lal;if(!s||!s.roster||!s.roster.length){setTimeout(seedWyatt,2000);return}
