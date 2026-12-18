@@ -543,6 +543,16 @@ async function seedTT1219(){try{
   s.ttNote=af?'af':'noaf';save();localStorage.setItem('seed.tt1219','1');if(typeof renderAll==='function')renderAll();
 }catch(e){console.log('seedTT1219',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedTT1219,8000)});
+// one-time: Buffs 12/19 second lineup (no Ethan), marked on the bottom two cards
+async function seedTT1219b(){try{
+  if(!FB.auth.currentUser||localStorage.getItem('seed.tt1219b'))return;
+  if(typeof st!=='function'||!(st('buf').roster||[]).length){setTimeout(seedTT1219b,2000);return}
+  const k='buf',s=st(k),Q=nQ(k),R=s.roster,ix=n=>R.findIndex(p=>p.n&&p.n.toLowerCase().startsWith(n.toLowerCase()));
+  const A={Bodie:['X','X','','X'],Gideon:['','X','X','X'],Michael:['X','','X','X'],Gage:['X','','X','X'],Liam:['X','X','X',''],Dominic:['X','X','','O'],Jaxon:['','X','X','O'],Ethan:['','','','']};
+  const alt={};R.forEach((p,i)=>{alt[i]=Array(Q).fill('')});Object.entries(A).forEach(([n,c])=>{const i=ix(n);if(i>=0)alt[i]=c.slice()});
+  s.alt={on:true,mode:'marks',rot:alt};save();localStorage.setItem('seed.tt1219b','1');if(typeof renderAll==='function')renderAll();
+}catch(e){console.log('seedTT1219b',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedTT1219b,9000)});
 function seedWyatt(){try{
   if(!db||!FB.auth.currentUser||localStorage.getItem('seed.wy1'))return;
   const s=S.t&&S.t.lal;if(!s||!s.roster||!s.roster.length){setTimeout(seedWyatt,2000);return}
