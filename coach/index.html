@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797614672"></script>
-<script src="../app/fb.js?v=1797614672"></script>
+<script src="../app/firebase-config.js?v=1797706648"></script>
+<script src="../app/fb.js?v=1797706648"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -827,6 +827,17 @@ function subCardAlt(k){const s=st(k),a=altOf(k),Q=nQ(k);const keep={rot:s.rot,sa
   s.rot=r;s.sample=false;try{return subCard(k)}finally{s.rot=keep.rot;s.sample=keep.sample}}
 function subSheet(){const a=altOf(cur);const bottom=a.on?[subCardAlt(cur),subCardAlt(cur)]:[subCard(cur),subCard(cur)];
   return `<div class="sheet port"><div class="cards4">${subCard(cur)}${subCard(cur)}${bottom.join('')}</div></div>`}
+function altOn(k){const a=altOf(k);return a.on&&a.mode==='marks'}
+function benchSheetAlt(k){k=k||cur;const s=st(k),a=altOf(k),Q=nQ(k);const keep={rot:s.rot,sample:s.sample},names={};
+  const r={};s.roster.forEach((p,i)=>{r[i]=Array.from({length:Q},(_,q)=>{const c=altCell(k,i,q+1);return c==='X'?'X':c==='O'?'O':''})});
+  // last-quarter halves: whoever rested the quarter before starts it, the other comes in at the sub
+  const halves=Object.keys(r).filter(i=>r[i][Q-1]==='O');const starters=halves.filter(i=>r[i][Q-2]!=='X');const ins=halves.filter(i=>!starters.includes(i));
+  if(starters.length===ins.length)ins.forEach(i=>r[i][Q-1]='I');else halves.slice(halves.length/2|0).forEach(i=>r[i][Q-1]='I');
+  const sat=[];s.roster.forEach((p,i)=>{if(p.n&&r[i].every(c=>!c)){sat.push(p.n.split(' ')[0]);names[i]=p.n;p.n=''}});
+  s.rot=r;s.sample=false;
+  try{return benchSheet(k).replace(esc(T(k).grade)+' · ','').replace('<div class="t2 sp">',`<div class="t2 sp"><b>LINEUP B${sat.length?' (no '+esc(sat.join(', '))+')':''}</b> · `)}
+  finally{s.rot=keep.rot;s.sample=keep.sample;Object.entries(names).forEach(([i,n])=>s.roster[i].n=n)}}
+function benchBoth(){const k=cur;return altOn(k)?benchSheet(k).replace(esc(T(k).grade)+' · ','').replace('<div class="t2 sp">','<div class="t2 sp"><b>LINEUP A</b> · ')+benchSheetAlt(k):benchSheet(k)}
 function build(kind){return kind==='scout'?scoutSheet():kind==='sub'?subSheet():kind==='bench'?benchSheet():scoreSheet()}
 function preview(){
   document.querySelectorAll('#pvTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===pv));
@@ -837,8 +848,8 @@ function preview(){
 }
 function printDoc(kinds,title){const t=T();
   const css=$('sheetcss').textContent;const mixed=kinds.includes('sub')&&kinds.length>1;
-  const page=mixed?'@page{size:letter landscape;margin:0}@page port{size:letter portrait;margin:0}.sheet.port{page:port}':(kinds[0]==='sub'?'@page{size:letter portrait;margin:0}':'@page{size:letter landscape;margin:0}');
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${FONTCSS}:root{--dfont:${t.font};--dskew:${t.skew}}*,*::before,*::after{box-sizing:border-box}body{margin:0;background:#fff}.d{font-family:var(--dfont),Impact,sans-serif;font-weight:900;display:inline-block;transform:skewX(var(--dskew))}${css}${page}.sheet{page-break-after:always;break-after:page}.sheet:last-child{page-break-after:auto;break-after:auto}@media screen{body{background:#888}.sheet{margin:16px auto;box-shadow:0 4px 18px rgba(0,0,0,.4)}}</style></head><body>${kinds.map(build).join('')}<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`
+  const page=mixed?'@page{size:letter landscape;margin:0}':(kinds[0]==='sub'?'@page{size:letter portrait;margin:0}':'@page{size:letter landscape;margin:0}');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${FONTCSS}:root{--dfont:${t.font};--dskew:${t.skew}}*,*::before,*::after{box-sizing:border-box}body{margin:0;background:#fff}.d{font-family:var(--dfont),Impact,sans-serif;font-weight:900;display:inline-block;transform:skewX(var(--dskew))}${css}${page}.sheet,.rotpg{page-break-after:always;break-after:page}.sheet:last-child{page-break-after:auto;break-after:auto}.rotpg{width:11in;height:8.5in;position:relative;overflow:hidden;background:#fff}.rotpg>.sheet{position:absolute;top:0;left:0;margin:0!important;box-shadow:none!important;transform-origin:0 0;transform:translate(11in,0) rotate(90deg);page-break-after:auto;break-after:auto;page:auto}@media screen{body{background:#888}.sheet{margin:16px auto;box-shadow:0 4px 18px rgba(0,0,0,.4)}}</style></head><body>${kinds.map(x=>x==='bench'?benchBoth():x==='sub'&&mixed?`<div class="rotpg">${build(x)}</div>`:build(x)).join('')}<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`
 }
 async function download(kinds){await prefetchGPlays();
   const t=T(),g=st().game;const name=`${t.short}_${(g.date||'game').replace(/[^0-9]+/g,'-').replace(/^-|-$/g,'')}_${kinds.length>1?'GameDay':kinds[0]}.html`;
