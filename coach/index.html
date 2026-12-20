@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797793741"></script>
-<script src="../app/fb.js?v=1797793741"></script>
+<script src="../app/firebase-config.js?v=1797794368"></script>
+<script src="../app/fb.js?v=1797794368"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -2432,6 +2432,13 @@ function tallyTotals(b,name,nq){const t=tallyCount('');for(let q=1;q<=nq;q++){co
 const tallyHas=(b,name)=>Object.values(b.tally||{}).some(Q=>(Q||{})[name]);
 const tallyLine=(c,mode)=>[`${c.pts} pts`,`FG ${c.fgm}/${c.fga}`,mode==='full'&&c.tpa?`3PT ${c.tpm}/${c.tpa}`:'',c.fta?`FT ${c.ftm}/${c.fta}`:'',`${c.reb} reb`,mode==='full'?`${c.ast} ast`:'',`${c.stl} stl`,c.blk?`${c.blk} blk`:'',mode==='full'&&c.to?`${c.to} TO`:'',c.pf?`${c.pf} foul${c.pf>1?'s':''}`:''].filter(Boolean).join(' · ');
 let tallyQ=1;
+function tallyTeam(b,k){const mode=tallyMode(k),nq=nQ(k);const Q=[];const add=(a,c)=>Object.keys(a).forEach(f=>a[f]+=c[f]);
+  const G0=tallyCount('');for(let q=1;q<=nq;q++){const t=tallyCount('');Object.values((b.tally||{})['Q'+q]||{}).forEach(v=>add(t,tallyCount(v)));Q.push(t);add(G0,t)}
+  if(!Object.values(b.tally||{}).some(x=>x&&Object.keys(x).length))return '';
+  const pc=(m,a)=>a?`${m}/${a} <span style="opacity:.7">${Math.round(100*m/a)}%</span>`:'0/0';
+  const cols=[['PTS',c=>c.pts],['FG',c=>pc(c.fgm,c.fga)],...(mode==='full'?[['3PT',c=>pc(c.tpm,c.tpa)]]:[]),['FT',c=>pc(c.ftm,c.fta)],['REB',c=>c.reb],...(mode==='full'?[['AST',c=>c.ast]]:[]),['STL',c=>c.stl],['BLK',c=>c.blk],...(mode==='full'?[['TO',c=>c.to]]:[]),['FOULS',c=>c.pf]];
+  const row=(lab,c,bold)=>`<tr style="${bold?'font-weight:900;border-top:2px solid var(--line)':''}"><td style="text-align:left;font-weight:800">${lab}</td>${cols.map(([,f])=>`<td>${f(c)}</td>`).join('')}</tr>`;
+  return `<div class="scroll" style="margin:4px 0 10px"><table class="rot" style="width:100%"><tr><th style="text-align:left">Team</th>${cols.map(([h])=>`<th>${h}</th>`).join('')}</tr>${Q.map((c,i)=>row('Q'+(i+1),c)).join('')}${row('Game',G0,true)}</table></div>`}
 
 function tallyPanel(k,b,R){const mode=tallyMode(k),K=TALLY_KEYS[mode],nq=nQ(k);if(tallyQ>nq)tallyQ=1;b.tally=b.tally||{};
   const cell=(n)=>((b.tally['Q'+tallyQ]||{})[n])||'';
@@ -2439,6 +2446,7 @@ function tallyPanel(k,b,R){const mode=tallyMode(k),K=TALLY_KEYS[mode],nq=nQ(k);i
    <div class="small" style="margin:-4px 0 8px">${K.map(([c,l,d])=>`<b>${esc(c)}</b> ${esc(d.toLowerCase())}`).join(' · ')} · <span style="opacity:.75">a typed 0 counts as a miss</span></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">${Array.from({length:nq},(_,i)=>`<button class="chip" data-tq="${i+1}" style="cursor:pointer;border:1px solid var(--line);font-size:15px;padding:6px 14px;${tallyQ===i+1?'background:var(--gold);color:#111;font-weight:900':''}">Q${i+1}</button>`).join('')}
     <span style="flex:1"></span><button class="btn ghost sm" id="tlPrint">Print a blank tally sheet</button></div>
+   <div id="tlTeam">${tallyTeam(b,k)}</div>
    ${R.map(p=>{const tot=tallyTotals(b,p.n,nq);return `<div class="tlRow" data-tp="${esc(p.n)}" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px">
      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="min-width:150px">${esc(p.num)} ${esc(p.n)}</b>
       <input class="tlIn" data-tp="${esc(p.n)}" value="${esc(cell(p.n))}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Q${tallyQ} tally for ${esc(p.n)}" placeholder="Q${tallyQ}: e.g. OORRS" style="flex:1;min-width:140px;font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.12em;text-transform:uppercase">
@@ -2452,7 +2460,7 @@ function tallyWire(k,b,R,tot){const mode=tallyMode(k),nq=nQ(k);const box=$('tlPa
       else{const c=tallyTotals(b,n,nq);Object.assign(r,{pts:c.pts,reb:c.reb,stl:c.stl,pf:c.pf,fgm:c.fgm,fga:c.fga,ftm:c.ftm,fta:c.fta,blk:c.blk,src:'tally'});if(mode==='full')Object.assign(r,{ast:c.ast,to:c.to,tpm:c.tpm,tpa:c.tpa});if(r.dnp)r.dnp=false}
     ['pts','reb','ast','stl','pf'].forEach(f=>{const el=$('seBody').querySelector(`input[data-f="${f}"][data-p="${CSS.escape(n)}"]`);if(el)el.value=r[f]==null?'':r[f]});
     const d=$('seBody').querySelector(`input[data-f="dnp"][data-p="${CSS.escape(n)}"]`);if(d)d.checked=!!r.dnp;
-    const tl=box.querySelector(`.tlTot[data-tp="${CSS.escape(n)}"]`);if(tl)tl.textContent=tallyHas(b,n)?'Game: '+tallyLine(tallyTotals(b,n,nq),mode):'No marks yet';tot()};
+    const tl=box.querySelector(`.tlTot[data-tp="${CSS.escape(n)}"]`);if(tl)tl.textContent=tallyHas(b,n)?'Game: '+tallyLine(tallyTotals(b,n,nq),mode):'No marks yet';const tt=$('tlTeam');if(tt)tt.innerHTML=tallyTeam(b,k);tot()};
   const set=(n,v)=>{const Q=b.tally['Q'+tallyQ]=b.tally['Q'+tallyQ]||{};v=tallyClean(v,mode);if(v)Q[n]=v;else delete Q[n];const inp=box.querySelector(`.tlIn[data-tp="${CSS.escape(n)}"]`);if(inp&&inp.value!==v)inp.value=v;apply(n)};
   box.querySelectorAll('.tlIn').forEach(el=>el.oninput=()=>{const pos=el.selectionStart;set(el.dataset.tp,el.value);try{el.setSelectionRange(pos,pos)}catch(e){}});
   box.querySelectorAll('[data-ta]').forEach(bt=>bt.onclick=()=>{const n=bt.dataset.tp;set(n,(((b.tally['Q'+tallyQ]||{})[n])||'')+bt.dataset.ta);bt.animate&&bt.animate([{transform:'scale(.9)'},{transform:'scale(1)'}],{duration:140})});
