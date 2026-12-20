@@ -14,7 +14,7 @@ service cloud.firestore {
     // Coach-only Hub data: rotations, scouting, practice plans, notes, stats, playbook.
     match /{coll}/{id} {
       allow read, write: if isCoach()
-        && coll in ['kit','notes','practices','config','sched','box','standings','plays','playimg'];
+        && coll in ['kit','notes','practices','config','sched','box','standings','plays','playimg','league'];
     }
 
     match /teams/{t} {

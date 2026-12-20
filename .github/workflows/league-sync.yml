@@ -1,0 +1,48 @@
+# Pulls every division's schedule, scores and standings from the MVYB league site into the
+# Coaches' Hub (Firestore doc league/current). Every 30 minutes on game days (Saturday 7 AM to
+# Sunday 2 AM Pacific), every 3 hours otherwise, or on demand from the Actions tab.
+name: League sync (all divisions)
+on:
+  schedule:
+    - cron: '*/30 15-23 * * 6'
+    - cron: '*/30 0-9 * * 0'
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+concurrency: league-sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install
+        run: npm install --no-save --no-audit --no-fund firebase-admin@12
+      - name: Sign in to Google
+        env: { SA: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
+        run: |
+          # Copying from a terminal can add line breaks where long lines wrapped; strip those out.
+          python3 - <<'PY'
+          import os, json, base64
+          raw = os.environ['SA'].replace('\r', '').strip()
+          if not raw.startswith('{'):
+              raw = base64.b64decode(raw).decode()
+          out, ins, esc = [], False, False
+          for ch in raw:
+              if ins:
+                  if esc: esc = False
+                  elif ch == '\\': esc = True
+                  elif ch == '"': ins = False
+                  elif ch == '\n': continue
+              elif ch == '"': ins = True
+              out.append(ch)
+          k = json.loads(''.join(out))
+          assert k.get('type') == 'service_account' and 'BEGIN PRIVATE KEY' in k['private_key'], 'That does not look like a service account key'
+          path = os.path.join(os.environ['RUNNER_TEMP'], 'sa.json')
+          open(path, 'w').write(json.dumps(k))
+          open(os.environ['GITHUB_ENV'], 'a').write('GOOGLE_APPLICATION_CREDENTIALS=' + path + '\n')
+          print('Key OK for', k['client_email'])
+          PY
+      - name: Pull the league site
+        run: node .github/scripts/league-sync.mjs
