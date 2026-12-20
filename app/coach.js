@@ -590,3 +590,26 @@ function seedGym1219(){try{
   Promise.all(ORDER.map(k=>{TINFO[k]=Object.assign({},TINFO[k],{gymThru:v});return db.doc('teams/'+k).set(TINFO[k])})).then(()=>{localStorage.setItem('seed.gym1219','1');schedulePublish();if(typeof renderAll==='function')renderAll()}).catch(e=>console.log('seedGym1219',e));
 }catch(e){console.log('seedGym1219',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedGym1219,8000)});
+
+/* ---------- One-time (12/20): Buffs @ Texas Tech 12/19 film tally from Coach Niko's sheet ---------- */
+function seedTally1219(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.tl1219'))return;
+  const k='buf';const g=(G(k)||[]).find(x=>gYmd(x)==='2026-12-19');if(!g||!S.box){setTimeout(seedTally1219,2000);return}
+  const id=boxId(k,g);const b=Object.assign({stats:{}},JSON.parse(JSON.stringify(S.box[id]||{})));
+  if(b.tally&&Object.keys(b.tally).some(q=>Object.keys(b.tally[q]||{}).length)){localStorage.setItem('seed.tl1219','1');return}
+  b.tally={Q1:{'Gage Boyer':'OATT','Bodie DeMarco':'TXTRTRRTRT','Dominic Forcone':'F','Liam Loomis':'XRT','Michael Sirios':'TOT3R'},
+    Q2:{'Bodie DeMarco':'TOROOOO','Dominic Forcone':'T','Gideon Lizarraga':'O-+B','Liam Loomis':'OS'},
+    Q3:{'Gage Boyer':'RX3ST','Gideon Lizarraga':'XS','Liam Loomis':'TAATF','Michael Sirios':'OOOSAT-+'},
+    Q4:{'Gage Boyer':'SOOSOT','Bodie DeMarco':'OT','Gideon Lizarraga':'TOOTF','Michael Sirios':'O3'}};
+  b.play={'Gage Boyer':['X','','X','X'],'Bodie DeMarco':['X','X','','X'],'Dominic Forcone':['X','X','','O'],'Jaxon Forcone':['','X','X','I'],
+    'Gideon Lizarraga':['','X','X','X'],'Liam Loomis':['X','X','X',''],'Michael Sirios':['X','','X','X'],'Ethan Ong':['','','','']};
+  b.oppRoster=[{num:'',k:10,n:'#10'},{num:'',k:11,n:'#11'},{num:'',k:13,n:'#13'},{num:'',k:20,n:'#20'},{num:'',k:23,n:'#23'},{num:'',k:999,n:'Emmett'},{num:'',k:999,n:'Gid'},{num:'',k:999,n:'Kaden'}];
+  b.oppTally={G:{'#11':'XXXXX++','Emmett':'XXX+XXXXX','#10':'XXXX','#13':'XXXX','#20':'XX','Kaden':'XX','Gid':'X+X','#23':'3'}};
+  b.qthem=[19,8,15,19];b.us=19;b.them=61;
+  const tot=n=>{const t=tallyCount('');Object.values(b.tally).forEach(Q=>{const c=tallyCount((Q||{})[n]);Object.keys(t).forEach(f=>t[f]+=c[f])});return t};
+  Object.keys(b.play).forEach(n=>{const r=b.stats[n]=Object.assign({},b.stats[n]||{});if(n==='Ethan Ong'){Object.assign(r,{dnp:true});return}
+    const c=tot(n);Object.assign(r,{dnp:false,pts:c.pts,reb:c.reb,ast:c.ast,stl:c.stl,pf:c.pf,fgm:c.fgm,fga:c.fga,tpm:c.tpm,tpa:c.tpa,ftm:c.ftm,fta:c.fta,blk:c.blk,to:c.to,src:'tally'})});
+  Object.assign(b,{sid:g.sid||b.sid||'',opp:g.opp,ha:g.ha,date:'2026-12-19',by:b.by||'Film tally',at:Date.now()});
+  S.box[id]=b;ls('box',S.box);db.doc('box/'+id).set(JSON.parse(JSON.stringify(b))).then(()=>{localStorage.setItem('seed.tl1219','1');schedulePublish();if(typeof renderAll==='function')renderAll()}).catch(e=>console.log('seedTally1219',e));
+}catch(e){console.log('seedTally1219',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedTally1219,11000)});
