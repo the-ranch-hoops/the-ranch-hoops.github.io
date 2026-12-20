@@ -452,6 +452,26 @@ function seedResults1212(){try{
   ls('stand',S.stand);ls('box',S.box);localStorage.setItem('seed.r1212','1');schedulePublish();if(typeof renderAll==='function')renderAll();
 }catch(e){console.log('seedResults1212',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedResults1212,9000)});
+const RESULTS_1219="SATURDAY, DECEMBER 19, 2026\n3/4 WARRIORS\n 13 \n3/4 WIZARDS\n 24 \nThompson Middle School --- Court 2\n FINAL\n1/2 HORNETS\n 8 \n1/2 BULLS\n 37 \nThompson Middle School --- Court 1\n FINAL\n3/4 CLIPPERS\n 7 \n3/4 76ERS\n 18 \nThompson Middle School --- Court 2\n FINAL\n1/2 WARRIORS\n 11 \n1/2 LAKERS\n 24 \nThompson Middle School --- Court 1\n FINAL\n1/2 KNICKS\n 17 \n1/2 PISTONS\n 3 \nThompson Middle School --- Court 1\n FINAL\n3/4 BUCKS\n 19 \n3/4 NUGGETS\n 12 \nThompson Middle School --- Court 2\n FINAL\n1/2 MAVERICKS\n 23 \n1/2 MAGIC\n 23 \nThompson Middle School --- Court 1\n FINAL\n3/4 MAGIC\n 26 \n3/4 RAPTORS\n 17 \nThompson Middle School --- Court 2\n FINAL\n1/2 RAPTORS\n 13 \n1/2 SPURS\n 17 \nThompson Middle School --- Court 1\n FINAL\n3/4 LAKERS\n 32 \n3/4 ROCKETS\n 2 \nThompson Middle School --- Court 2\n FINAL\n1/2 SPARKS\n 7 \n1/2 TIMBERWOLVES\n 24 \nThompson Middle School --- Court 1\n FINAL\n3/4 BLAZERS\n 26 \n3/4 KNICKS\n 4 \nThompson Middle School --- Court 2\n FINAL\n3/4 BULLS\n 12 \n3/4 TIMBERWOLVES\n 9 \nThompson Middle School --- Court 1\n FINAL\n3/4 CELTICS\n 10 \n3/4 MAVERICKS\n 9 \nThompson Middle School --- Court 2\n FINAL\n3/4 GRIZZLIES\n 20 \n3/4 SPURS\n 15 \nThompson Middle School --- Court 1\n FINAL\n";
+function seedResults1219(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.r1219'))return;
+  if(!Object.keys(DIVT||{}).length||typeof parseLeague!=='function'||!localStorage.getItem('seed.lg1')){setTimeout(seedResults1219,2000);return}
+  const lg=parseLeague(RESULTS_1219);if(!lg.length){localStorage.setItem('seed.r1219','1');return}
+  const by={};lg.forEach(x=>(by[x.dv]=by[x.dv]||[]).push(x));
+  Object.entries(by).forEach(([dv,add])=>{const kk=dv.replace('/','');const d0=S.stand[kk]||{rows:{}};const L=(d0.games||[]).slice();
+    add.forEach(x0=>{const x=Object.assign({},x0);delete x.dv;const i=L.findIndex(y=>y.d===x.d&&[y.a,y.b].sort().join()===[x.a,x.b].sort().join());
+      if(i<0)L.push(x);else{const sw=L[i].a!==x.a;L[i].as=sw?x.bs:x.as;L[i].bs=sw?x.as:x.bs}});
+    const nd=Object.assign({},d0,{games:L});S.stand[kk]=nd;db.doc('standings/'+kk).set(JSON.parse(JSON.stringify(nd))).catch(()=>{})});
+  // our own three games: put the final score on the Game results page (keeps any stats already entered)
+  ORDER.forEach(k=>{const me=myId(k);G(k).forEach(g=>{if(gYmd(g)!=='2026-12-19'||!g.sid)return;
+    const x=lg.find(y=>(y.a===me&&y.b===g.sid)||(y.b===me&&y.a===g.sid));if(!x||x.as==null)return;
+    const us=x.a===me?x.as:x.bs,them=x.a===me?x.bs:x.as;const id=boxId(k,g);const b=Object.assign({stats:{}},S.box[id]||{});
+    if(b.us!==''&&b.us!=null&&b.them!==''&&b.them!=null)return;
+    Object.assign(b,{us,them,sid:g.sid||'',opp:g.opp,ha:g.ha,date:gYmd(g),by:b.by||'League final',at:Date.now()});S.box[id]=b;db.doc('box/'+id).set(JSON.parse(JSON.stringify(b))).catch(()=>{})})});
+  ls('stand',S.stand);ls('box',S.box);localStorage.setItem('seed.r1219','1');schedulePublish();if(typeof renderAll==='function')renderAll();
+}catch(e){console.log('seedResults1219',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedResults1219,10000)});
+
 
 /* ---------- One-time: put Wyatt Fowler (#23) back on the Lakers roster (removed by mistake 12/13) ---------- */
 const PICS={buf:{t:'9:10 AM',w:'right after our 8:00 AM game at the same school',j:' We’re the home team (white) for the game, so bring the black side ready for photos.'},
