@@ -136,7 +136,8 @@ function evRow(e){const d=pd(e.date),past=e.date<ymd(new Date()),r=resultOf(e),c
    ${r?`<div class="res ${r.c==='W'?'w':r.c==='L'?'l':''}">${r.c} ${r.u}-${r.o}</div>`:''}</button>`}
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function vSched(){const all=events(),today=ymd(new Date());const offs=offList();
-  const nx=all.find(e=>e.date>=today&&!e.cancelled);
+  const over=e=>{if(resultOf(e))return true;if(e.date!==today)return false;const t=e.end||e.start;const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return false;const x=new Date();x.setHours(+m[1],+m[2]+(e.end?0:75),0,0);return Date.now()>x.getTime()};
+  const nx=all.find(e=>e.date>=today&&!e.cancelled&&!over(e));
   let h='';
   if(nx){const ab=arriveBy(nx);h+=`<button class="card next ev" data-ev="${esc(nx.id)}" style="display:block;padding:16px"><div class="k">Next up · ${nx.date===today?'Today':longDate(nx.date)}</div><div class="t disp"><span class="skw">${nx.type==='practice'?'Practice':evTitle(nx)}</span></div>
     <div class="m">${t12(nx.start)}${nx.end?' – '+t12(nx.end):''}${ab?` · <b>arrive by ${ab}</b>`:''}<br>${esc(nx.type==='game'?nx.gym:nx.loc||'')}</div>
