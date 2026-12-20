@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797747541"></script>
-<script src="../app/fb.js?v=1797747541"></script>
+<script src="../app/firebase-config.js?v=1797793741"></script>
+<script src="../app/fb.js?v=1797793741"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -1082,13 +1082,14 @@ function seBox(){const k=cur,t=T(),L=G(k);if(boxSel==null||!L[boxSel]){const tod
     <div class="f"><label for="bxUs">${esc(t.short)}</label><input id="bxUs" type="number" min="0" inputmode="numeric" value="${esc(b.us)}"></div><div class="f"><label for="bxThem">${esc(oppShort(g))}</label><input id="bxThem" type="number" min="0" inputmode="numeric" value="${esc(b.them)}"></div>
     <div class="f w4"><label for="bxVid">Game video <span style="font-weight:400;text-transform:none;letter-spacing:0">(YouTube link — set the video to Unlisted)</span></label><input id="bxVid" type="url" inputmode="url" placeholder="https://youtu.be/…" value="${esc(b.video||'')}">
      <label class="small" style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600"><input type="checkbox" id="bxVidNote" ${b.videoPosted?'':'checked'} style="width:18px;height:18px"> When I save, let families know the film is up (News post + alert)</label></div></div>
+   ${tallyPanel(k,b,R)}
    <div class="scroll" style="margin-top:12px"><table class="rot"><tr><th>#</th><th>Player</th><th>DNP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>FOULS</th></tr>${R.map(p=>{const r=b.stats[p.n]||{};return `<tr><td>${esc(p.num)}</td><td style="text-align:left;font-weight:700">${esc(p.n)}</td><td><input type="checkbox" data-p="${esc(p.n)}" data-f="dnp" ${r.dnp?'checked':''}></td><td><input class="num" type="number" min="0" step="0.5" inputmode="decimal" data-p="${esc(p.n)}" data-f="min" value="${r.min==null?'':esc(r.min)}" aria-label="Minutes played"></td>${F.map(f=>`<td><input class="num" type="number" min="0" inputmode="numeric" data-p="${esc(p.n)}" data-f="${f}" value="${r[f]==null?'':esc(r[f])}"></td>`).join('')}</tr>`}).join('')}
    <tr><td></td><td style="text-align:right" class="small">Team</td><td></td><td class="min" id="tot_min"></td>${F.map(f=>`<td class="min" id="tot_${f}"></td>`).join('')}</tr></table></div>
    <p class="small" style="margin:8px 0 0">${planned?'Minutes start from the rotation you planned for this game. Change any that didn’t work out (foul trouble, a late arrival).':'Type each player’s minutes ('+qLen(k)+'-minute quarters, '+TOTM+' team minutes in a full game).'} Saved results add into Season stats and the minutes tracker.</p>
    <div class="btnrow"><button class="btn" id="bxSave">Save result</button><span class="small" id="bxMsg"></span></div></div>`;
   const tot=()=>{F.forEach(f=>{$('tot_'+f).textContent=Object.values(b.stats).reduce((a,r)=>a+(r.dnp?0:+r[f]||0),0)});const tm=Object.values(b.stats).reduce((a,r)=>a+(r.dnp?0:+r.min||0),0);$('tot_min').textContent=fmtM(tm);
     const p=+$('tot_pts').textContent;const w=[];if(b.us!==''&&p!==+b.us)w.push(`Player points add to ${p}, final says ${b.us} — check the book.`);if(tm&&tm!==TOTM)w.push(`Minutes add to ${fmtM(tm)}; a full game is ${TOTM}.`);$('bxMsg').textContent=w.join(' ')};tot();
-  $('bxSel').onchange=e=>{boxSel=+e.target.value;seBox()};
+  $('bxSel').onchange=e=>{boxSel=+e.target.value;seBox()};tallyWire(k,b,R,tot);
   $('bxUs').oninput=e=>{b.us=e.target.value===''?'':+e.target.value;tot()};$('bxThem').oninput=e=>{b.them=e.target.value===''?'':+e.target.value};
   $('seBody').querySelectorAll('[data-p]').forEach(el=>el.oninput=el.onchange=()=>{const r=b.stats[el.dataset.p]=b.stats[el.dataset.p]||{};r[el.dataset.f]=el.type==='checkbox'?el.checked:(el.value===''?null:+el.value);if(el.dataset.f==='min')delete r.minPlan;if(el.dataset.f==='dnp'&&el.checked){r.min=0;const mi=$('seBody').querySelector(`[data-f="min"][data-p="${CSS.escape(el.dataset.p)}"]`);if(mi)mi.value=0}tot()});
   $('bxSave').onclick=async()=>{const vRaw=($('bxVid').value||'').trim();const vOk=!vRaw||/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(vRaw);
@@ -1111,12 +1112,12 @@ function minutesTable(k,Rs){const withMin=Rs.filter(({b})=>Object.values(b.stats
   return `<h2 style="margin-top:16px">Minutes tracker <span class="r">fewest at the top · “vs avg” compares to the team average</span></h2><div class="scroll"><table class="rot"><tr><th style="text-align:left">Player</th>${head}<th>Total</th><th>vs avg</th></tr>${rows}</table></div>`}
 /* ---- season stats ---- */
 function seStats(){const k=cur,t=T(),Rs=results(k),rec=myRecord(k),n=Rs.length;
-  const P={};st(k).roster.filter(p=>p.n).forEach(p=>P[p.n]={num:p.num,gp:0,pts:0,reb:0,ast:0,stl:0,pf:0,hi:0,min:0,mg:0});
-  Rs.forEach(({b})=>{const ss=Object.assign({},b.stats||{});Object.keys(P).forEach(nm=>{if(!ss[nm])ss[nm]={}});Object.entries(ss).forEach(([nm,r])=>{if(!P[nm])P[nm]={num:'',gp:0,pts:0,reb:0,ast:0,stl:0,pf:0,hi:0,min:0,mg:0};if(r.dnp)return;if(r.min!=null&&r.min!==''){P[nm].min+=+r.min||0;P[nm].mg++}const x=P[nm];x.gp++;['pts','reb','ast','stl','pf'].forEach(f=>x[f]+=+r[f]||0);x.hi=Math.max(x.hi,+r.pts||0)})});
-  const rows=Object.entries(P).sort((a,b)=>b[1].pts-a[1].pts);const av=(v,g)=>g?(v/g).toFixed(1):'–';
+  const P={};st(k).roster.filter(p=>p.n).forEach(p=>P[p.n]={num:p.num,gp:0,pts:0,reb:0,ast:0,stl:0,pf:0,hi:0,min:0,mg:0,fgm:0,fga:0,ftm:0,fta:0,tpm:0,tpa:0,blk:0,to:0});
+  Rs.forEach(({b})=>{const ss=Object.assign({},b.stats||{});Object.keys(P).forEach(nm=>{if(!ss[nm])ss[nm]={}});Object.entries(ss).forEach(([nm,r])=>{if(!P[nm])P[nm]={num:'',gp:0,pts:0,reb:0,ast:0,stl:0,pf:0,hi:0,min:0,mg:0,fgm:0,fga:0,ftm:0,fta:0,tpm:0,tpa:0,blk:0,to:0};if(r.dnp)return;if(r.min!=null&&r.min!==''){P[nm].min+=+r.min||0;P[nm].mg++}const x=P[nm];x.gp++;['pts','reb','ast','stl','pf','fgm','fga','ftm','fta','tpm','tpa','blk','to'].forEach(f=>x[f]+=+r[f]||0);x.hi=Math.max(x.hi,+r.pts||0)})});
+  const rows=Object.entries(P).sort((a,b)=>b[1].pts-a[1].pts);const full=divOf(k)==='5/6',shoot=Object.values(P).some(x=>x.fga||x.fta);const av=(v,g)=>g?(v/g).toFixed(1):'–';
   $('seBody').innerHTML=`<div class="panel"><h2>${esc(t.short)} season <span class="r">coaches only · from saved game results</span></h2>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">${[['Record',`${rec.w}-${rec.l}${rec.t?'-'+rec.t:''}`],['Points for / game',n?(rec.pf/n).toFixed(1):'–'],['Points against / game',n?(rec.pa/n).toFixed(1):'–'],['Point diff',n?(rec.pf-rec.pa>0?'+':'')+(rec.pf-rec.pa):'–']].map(([a,v])=>`<div class="dr"><div class="small">${a}</div><div class="d" style="font-size:34px">${esc(v)}</div></div>`).join('')}</div>
-   <div class="scroll" style="margin-top:14px"><table class="rot"><tr><th>#</th><th>Player</th><th>GP</th><th>MIN</th><th>MPG</th><th>PTS</th><th>PPG</th><th>High</th><th>REB</th><th>RPG</th><th>AST</th><th>STL</th><th>FOULS</th></tr>${rows.map(([nm,x])=>`<tr><td>${esc(x.num)}</td><td style="text-align:left;font-weight:700">${esc(nm)}</td><td>${x.gp}</td><td>${x.mg?fmtM(x.min):'–'}</td><td>${x.mg?(x.min/x.mg).toFixed(1):'–'}</td><td>${x.pts}</td><td>${av(x.pts,x.gp)}</td><td>${x.hi}</td><td>${x.reb}</td><td>${av(x.reb,x.gp)}</td><td>${x.ast}</td><td>${x.stl}</td><td>${x.pf}</td></tr>`).join('')}</table></div>
+   <div class="scroll" style="margin-top:14px"><table class="rot"><tr><th>#</th><th>Player</th><th>GP</th><th>MIN</th><th>MPG</th><th>PTS</th><th>PPG</th><th>High</th><th>REB</th><th>RPG</th>${full?'<th>AST</th>':''}<th>STL</th>${shoot?'<th>FG</th><th>FG%</th>'+(full?'<th>3PT</th>':'')+'<th>FT</th><th>BLK</th>':''}${full?'<th>TO</th>':''}<th>FOULS</th></tr>${rows.map(([nm,x])=>`<tr><td>${esc(x.num)}</td><td style="text-align:left;font-weight:700">${esc(nm)}</td><td>${x.gp}</td><td>${x.mg?fmtM(x.min):'–'}</td><td>${x.mg?(x.min/x.mg).toFixed(1):'–'}</td><td>${x.pts}</td><td>${av(x.pts,x.gp)}</td><td>${x.hi}</td><td>${x.reb}</td><td>${av(x.reb,x.gp)}</td>${full?`<td>${x.ast}</td>`:''}<td>${x.stl}</td>${shoot?`<td>${x.fgm}/${x.fga}</td><td>${x.fga?Math.round(100*x.fgm/x.fga)+'%':'–'}</td>${full?`<td>${x.tpm}/${x.tpa}</td>`:''}<td>${x.ftm}/${x.fta}</td><td>${x.blk}</td>`:''}${full?`<td>${x.to}</td>`:''}<td>${x.pf}</td></tr>`).join('')}</table></div>
    ${minutesTable(k,Rs)}
    ${n?`<h2 style="margin-top:16px">Game log</h2>${Rs.map(({g,b})=>`<div class="note" style="--c1:${t.c1};--c2:${t.c2}"><span class="tm"></span><div><b>${+b.us>+b.them?'W':+b.us<+b.them?'L':'T'} ${esc(b.us)}-${esc(b.them)}</b> ${g.ha==='HOME'?'vs':'@'} ${esc(oppShort(g))} <span class="small">· ${esc(g.date)}</span></div><div></div></div>`).join('')}`:'<p class="empty">No results yet — enter them under Game results after Saturday.</p>'}</div>`;
 }
@@ -2413,6 +2414,70 @@ function lgPreview(p,g){const o=g.h===p?g.v:g.h;const a=lgStats(p),b=lgStats(o);
    ${h2h?`<div class="small" style="margin-top:6px"><b>Already played:</b> ${esc(h2h.join(', '))}</div>`:''}
    ${common.length?`<div class="small" style="margin-top:6px"><b>Common opponents</b></div>${common.map(c=>`<div class="small" style="display:flex;gap:8px;padding:2px 0">${lgBtn(+c,esc(lgName(+c)))}<span style="margin-left:auto">${esc(lgName(p))}: ${esc(A[c].join(', '))}</span><span>· ${esc(lgName(o))}: ${esc(B[c].join(', '))}</span></div>`).join('')}`:''}</div>`}
 window.__lgT={lgOurId,lgIdx,lgSheet,lgIsUs,get LG(){return LG}};
+
+/* ---------- Film tally: quarter by quarter, player by player, in the coach's own shorthand ----------
+   X = made shot · O (or 0) = missed shot · R = rebound · S = steal · B = block · F = foul · + = made free throw · - = missed free throw
+   5/6 adds: A = assist · T = turnover · 3 = made three · M = missed three
+   Lives in box/{id}.tally = {Q1:{player:'OORRS'},...}. Totals feed the box score and Season stats. */
+const TALLY_KEYS={
+  lite:[['X','Make','Made shot (2)'],['O','Miss','Missed shot'],['R','Reb','Rebound'],['S','Stl','Steal'],['B','Blk','Block'],['+','FT ✓','Made free throw'],['-','FT ✗','Missed free throw'],['F','Foul','Foul']],
+  full:[['X','Make','Made 2'],['O','Miss','Missed 2'],['3','3 ✓','Made three'],['M','3 ✗','Missed three'],['+','FT ✓','Made free throw'],['-','FT ✗','Missed free throw'],['R','Reb','Rebound'],['A','Ast','Assist'],['S','Stl','Steal'],['B','Blk','Block'],['T','TO','Turnover'],['F','Foul','Foul']]};
+const tallyMode=k=>divOf(k)==='5/6'?'full':'lite';
+function tallyClean(s,mode){const ok=mode==='full'?/[XOR SBF+\-AT3M]/:/[XORSBF+\-]/;return String(s||'').toUpperCase().replace(/0/g,'O').split('').filter(c=>c!==' '&&ok.test(c)).join('')}
+function tallyCount(s){const c={fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,reb:0,ast:0,stl:0,blk:0,to:0,pf:0};
+  for(const ch of String(s||'')){if(ch==='X'){c.fgm++;c.fga++}else if(ch==='O'){c.fga++}else if(ch==='3'){c.fgm++;c.fga++;c.tpm++;c.tpa++}else if(ch==='M'){c.fga++;c.tpa++}
+    else if(ch==='+'){c.ftm++;c.fta++}else if(ch==='-'){c.fta++}else if(ch==='R')c.reb++;else if(ch==='A')c.ast++;else if(ch==='S')c.stl++;else if(ch==='B')c.blk++;else if(ch==='T')c.to++;else if(ch==='F')c.pf++}
+  c.pts=(c.fgm-c.tpm)*2+c.tpm*3+c.ftm;return c}
+function tallyTotals(b,name,nq){const t=tallyCount('');for(let q=1;q<=nq;q++){const c=tallyCount(((b.tally||{})['Q'+q]||{})[name]);Object.keys(t).forEach(f=>t[f]+=c[f])}return t}
+const tallyHas=(b,name)=>Object.values(b.tally||{}).some(Q=>(Q||{})[name]);
+const tallyLine=(c,mode)=>[`${c.pts} pts`,`FG ${c.fgm}/${c.fga}`,mode==='full'&&c.tpa?`3PT ${c.tpm}/${c.tpa}`:'',c.fta?`FT ${c.ftm}/${c.fta}`:'',`${c.reb} reb`,mode==='full'?`${c.ast} ast`:'',`${c.stl} stl`,c.blk?`${c.blk} blk`:'',mode==='full'&&c.to?`${c.to} TO`:'',c.pf?`${c.pf} foul${c.pf>1?'s':''}`:''].filter(Boolean).join(' · ');
+let tallyQ=1;
+
+function tallyPanel(k,b,R){const mode=tallyMode(k),K=TALLY_KEYS[mode],nq=nQ(k);if(tallyQ>nq)tallyQ=1;b.tally=b.tally||{};
+  const cell=(n)=>((b.tally['Q'+tallyQ]||{})[n])||'';
+  return `<div id="tlPanel" style="border:2px solid var(--gold);border-radius:12px;padding:10px 12px;margin-top:12px"><h2 style="margin-top:0">Film tally <span class="r">pause the film, tap what happened · ${mode==='full'?'5/6: every stat':'just the stats that matter at this age'}</span></h2>
+   <div class="small" style="margin:-4px 0 8px">${K.map(([c,l,d])=>`<b>${esc(c)}</b> ${esc(d.toLowerCase())}`).join(' · ')} · <span style="opacity:.75">a typed 0 counts as a miss</span></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">${Array.from({length:nq},(_,i)=>`<button class="chip" data-tq="${i+1}" style="cursor:pointer;border:1px solid var(--line);font-size:15px;padding:6px 14px;${tallyQ===i+1?'background:var(--gold);color:#111;font-weight:900':''}">Q${i+1}</button>`).join('')}
+    <span style="flex:1"></span><button class="btn ghost sm" id="tlPrint">Print a blank tally sheet</button></div>
+   ${R.map(p=>{const tot=tallyTotals(b,p.n,nq);return `<div class="tlRow" data-tp="${esc(p.n)}" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px">
+     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="min-width:150px">${esc(p.num)} ${esc(p.n)}</b>
+      <input class="tlIn" data-tp="${esc(p.n)}" value="${esc(cell(p.n))}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Q${tallyQ} tally for ${esc(p.n)}" placeholder="Q${tallyQ}: e.g. OORRS" style="flex:1;min-width:140px;font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.12em;text-transform:uppercase">
+      <button class="btn ghost sm" data-tu="${esc(p.n)}" title="Undo last mark">⌫</button></div>
+     <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${K.map(([c,l])=>`<button class="btn ghost sm" data-ta="${esc(c)}" data-tp="${esc(p.n)}" style="min-width:52px">${esc(l)}</button>`).join('')}</div>
+     <div class="small tlTot" data-tp="${esc(p.n)}" style="margin-top:5px">${tallyHas(b,p.n)?'Game: '+esc(tallyLine(tot,mode)):'No marks yet'}</div></div>`}).join('')}
+   <p class="small" style="margin:4px 0 0">Points, rebounds, steals${mode==='full'?', assists':''} and fouls below fill in from the tally for any player you mark. Press <b>Save result</b> when you finish.</p></div>`}
+
+function tallyWire(k,b,R,tot){const mode=tallyMode(k),nq=nQ(k);const box=$('tlPanel');if(!box)return;
+  const apply=n=>{const r=b.stats[n]=b.stats[n]||{};if(!tallyHas(b,n)){if(r.src==='tally'){['pts','reb','ast','stl','pf','fgm','fga','tpm','tpa','ftm','fta','blk','to'].forEach(f=>delete r[f]);delete r.src}}
+      else{const c=tallyTotals(b,n,nq);Object.assign(r,{pts:c.pts,reb:c.reb,stl:c.stl,pf:c.pf,fgm:c.fgm,fga:c.fga,ftm:c.ftm,fta:c.fta,blk:c.blk,src:'tally'});if(mode==='full')Object.assign(r,{ast:c.ast,to:c.to,tpm:c.tpm,tpa:c.tpa});if(r.dnp)r.dnp=false}
+    ['pts','reb','ast','stl','pf'].forEach(f=>{const el=$('seBody').querySelector(`input[data-f="${f}"][data-p="${CSS.escape(n)}"]`);if(el)el.value=r[f]==null?'':r[f]});
+    const d=$('seBody').querySelector(`input[data-f="dnp"][data-p="${CSS.escape(n)}"]`);if(d)d.checked=!!r.dnp;
+    const tl=box.querySelector(`.tlTot[data-tp="${CSS.escape(n)}"]`);if(tl)tl.textContent=tallyHas(b,n)?'Game: '+tallyLine(tallyTotals(b,n,nq),mode):'No marks yet';tot()};
+  const set=(n,v)=>{const Q=b.tally['Q'+tallyQ]=b.tally['Q'+tallyQ]||{};v=tallyClean(v,mode);if(v)Q[n]=v;else delete Q[n];const inp=box.querySelector(`.tlIn[data-tp="${CSS.escape(n)}"]`);if(inp&&inp.value!==v)inp.value=v;apply(n)};
+  box.querySelectorAll('.tlIn').forEach(el=>el.oninput=()=>{const pos=el.selectionStart;set(el.dataset.tp,el.value);try{el.setSelectionRange(pos,pos)}catch(e){}});
+  box.querySelectorAll('[data-ta]').forEach(bt=>bt.onclick=()=>{const n=bt.dataset.tp;set(n,(((b.tally['Q'+tallyQ]||{})[n])||'')+bt.dataset.ta);bt.animate&&bt.animate([{transform:'scale(.9)'},{transform:'scale(1)'}],{duration:140})});
+  box.querySelectorAll('[data-tu]').forEach(bt=>bt.onclick=()=>{const n=bt.dataset.tu;set(n,(((b.tally['Q'+tallyQ]||{})[n])||'').slice(0,-1))});
+  box.querySelectorAll('[data-tq]').forEach(bt=>bt.onclick=()=>{tallyQ=+bt.dataset.tq;box.outerHTML=tallyPanel(k,b,R);tallyWire(k,b,R,tot)});
+  $('tlPrint').onclick=()=>tallyPrint(k,R);
+  R.forEach(p=>{if(tallyHas(b,p.n))apply(p.n)})}
+
+async function tallyPrint(k,R){const t=T(),mode=tallyMode(k),K=TALLY_KEYS[mode],nq=nQ(k);const g=G(k)[boxSel]||{};
+  const title=`${t.short} tally ${g.date||''} ${g.ha==='HOME'?'vs':'@'} ${oppShort(g)||''}`.trim();
+  const cols=mode==='full'?['PTS','FG','3PT','FT','REB','AST','STL','BLK','TO','PF']:['PTS','FG','FT','REB','STL','BLK','PF'];
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:letter landscape;margin:.35in}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#111}
+   h1{font-size:20px;margin:0}.sub{font-size:12px;margin:2px 0 6px}.key{font-size:11.5px;border:1.5px solid #111;border-radius:6px;padding:4px 8px;margin-bottom:6px}.key b{font-size:13px}
+   table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1.5px solid #111;font-size:11px}th{background:#eee;padding:3px}td{height:${Math.min(84,Math.floor(620/(R.length+1)))}px;vertical-align:top}
+   td.nm{font-weight:800;font-size:13px;padding:4px;vertical-align:middle}td.tt{background:#f6f6f6}col.q{width:${mode==='full'?13:14}%}th{font-size:${mode==='full'?9.5:11}px}</style></head><body>
+   <h1>${esc(t.short)} film tally · ${esc(g.date||'')} ${g.ha==='HOME'?'vs':'@'} ${esc(oppShort(g)||'')}</h1><div class="sub">${esc(divOf(k))} · pause the film each play, mark it in that player's quarter box · final ____ – ____</div>
+   <div class="key">${K.map(([c,,d])=>`<b>${esc(c)}</b> ${esc(d)}`).join(' &nbsp;·&nbsp; ')}</div>
+   <table><colgroup><col style="width:3.5%"><col style="width:${mode==='full'?13:15}%">${Array.from({length:nq},()=>'<col class="q">').join('')}${cols.map(()=>'<col>').join('')}</colgroup>
+   <tr><th>#</th><th style="text-align:left">Player</th>${Array.from({length:nq},(_,i)=>`<th>Q${i+1}</th>`).join('')}${cols.map(c=>`<th>${c}</th>`).join('')}</tr>
+   ${R.map(p=>`<tr><td class="nm" style="text-align:center">${esc(p.num)}</td><td class="nm">${esc(p.n)}</td>${Array.from({length:nq},()=>'<td></td>').join('')}${cols.map(()=>'<td class="tt"></td>').join('')}</tr>`).join('')}
+   <tr><td></td><td class="nm">Team</td>${Array.from({length:nq},()=>'<td></td>').join('')}${cols.map(()=>'<td class="tt"></td>').join('')}</tr></table>
+   <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`;
+  const name=title.replace(/[^A-Za-z0-9 ._-]+/g,'').replace(/\s+/g,'_')+'.html';
+  if(typeof dl!=='undefined'&&dl){try{await dl.save({filename:name,data:new Blob([html],{type:'text/html'})});return}catch(e){}}
+  const w=window.open('','_blank');if(w){w.document.write(html);w.document.close()}}
 
 const COACHDB={doc:p=>{const r=FB.db.doc(p);return Object.assign({},r,{set:(v,o)=>{if(/^(kit|practices|sched|config|box|standings)\//.test(p))window.LOCAL_EDIT=Date.now();return r.set(v,o)},onSnapshot:(f,e)=>r.onSnapshot(s=>{f(s);schedulePublish()},e)})},
   collection:p=>{const c=FB.db.collection(p);return Object.assign({},c,{onSnapshot:(f,e)=>c.onSnapshot(q=>{f(q);schedulePublish()},e)})}};
