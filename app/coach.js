@@ -65,7 +65,8 @@ function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date(
     const offs=((TINFO[k]||{}).off||[]);if(offs.some(o=>date>=o.from&&date<=o.to&&o.scope!=='games'))continue;
     if(date>gymThru(k))continue;
     slots().forEach(sl=>{if(sl.team!==k||sl.dow!==d.getDay())return;const id=prId(k,date,sl.start);if(S.prs[id])return;ev.push({id:'p_'+id,type:'practice',date,start:sl.start,end:sl.end,loc:sl.loc||''})})}
-  Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date||p.hidden)return;if(p.cancelled&&(p.date>gymThru(k)||((TINFO[k]||{}).off||[]).some(o=>p.date>=o.from&&p.date<=o.to&&o.scope!=='games')))return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
+  Object.values(S.prs).forEach(p=>{if(p.team!==k||!p.date||p.hidden)return;if(p.date>gymThru(k)&&/^[a-z]+_\d{4}-\d\d-\d\d_\d{4}$/.test(p.id||''))return;   // a gym-slot practice past the gym allocation stays hidden (practices added by hand, like a park session, still show)
+  if(p.cancelled&&(p.date>gymThru(k)||((TINFO[k]||{}).off||[]).some(o=>p.date>=o.from&&p.date<=o.to&&o.scope!=='games')))return;const d=pd(p.date);if(d<from)return;ev.push({id:'p_'+p.id,type:'practice',date:p.date,start:p.start,end:p.end,loc:p.loc||'',cancelled:!!p.cancelled,note:p.parentNote||''})});
   teamEvents(k).forEach(x=>ev.push(Object.assign({type:'event'},x)));
   ev.sort((a,b)=>(a.date+(a.start||a.at||'')).localeCompare(b.date+(b.start||b.at||'')));
   const sl=slots().filter(s=>s.team===k).map(s=>({day:DOWN[s.dow],start:s.start,end:s.end,loc:s.loc}));
@@ -580,3 +581,12 @@ function seedWyatt(){try{
   localStorage.setItem('seed.wy1','1');
 }catch(e){console.log('seedWyatt',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u)setTimeout(seedWyatt,6000)});
+
+/* ---------- One-time (12/19): all three teams hide practices the same way until the January gym lottery ---------- */
+function seedGym1219(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.gym1219'))return;
+  if(!ORDER.every(k=>TINFO[k])){setTimeout(seedGym1219,2000);return}
+  let v=(TINFO.buf||{}).gymThru||'2026-12-19';if(v>'2026-12-19')v='2026-12-19';
+  Promise.all(ORDER.map(k=>{TINFO[k]=Object.assign({},TINFO[k],{gymThru:v});return db.doc('teams/'+k).set(TINFO[k])})).then(()=>{localStorage.setItem('seed.gym1219','1');schedulePublish();if(typeof renderAll==='function')renderAll()}).catch(e=>console.log('seedGym1219',e));
+}catch(e){console.log('seedGym1219',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedGym1219,8000)});
