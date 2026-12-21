@@ -43,6 +43,12 @@ service cloud.firestore {
       allow read: if anyFbCoach();
       allow write: if isCoach();
     }
+    // Game film library (football and basketball), from the football Hub's Film tab. Niko/Adam add and edit;
+    // a football team's other coaches can watch the films tagged with their team (field fb).
+    match /fbfilm/{id} {
+      allow read: if isCoach() || (resource.data.fb is string && isTeamCoach(resource.data.fb));
+      allow write: if isCoach();
+    }
 
     match /teams/{t} {
       allow read: if coachOf(t) || isMember(t);
