@@ -51,9 +51,9 @@ const DOWN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturda
 // one-off team events (picture day, etc.). "at" instead of "start" so older reminder code skips them.
 const PIC_LOC={loc:'Murrieta Valley High School',addr:'Downstairs gym, Breeze Way entrance · 42200 Nighthawk Way, Murrieta, CA 92562'};
 const EXTRA_EV={
- buf:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'09:10',title:'Picture day',short:'Pics',note:'Right after our 8:00 AM game at the same school. Dark (away) jerseys, whole team matching: flip to the black side after the game. Order at shop.thop.com, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)],
- lal:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'11:30',title:'Picture day',short:'Pics',note:'Right after our 10:45 AM game at Thompson. MVHS is a 1 to 2 minute drive, so head straight over. Dark (away) jerseys, whole team matching. Order at shop.thop.com, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)],
- nug:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'12:00',title:'Picture day',short:'Pics',note:'Before our 12:35 PM game at Thompson. Be at MVHS by about 11:50 in dark (away) jerseys, then drive over to Thompson (1 to 2 minutes) for warm-ups. Order at shop.thop.com, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)]};
+ buf:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'09:10',title:'Picture day',short:'Pics',note:'Right after our 8:00 AM game at the same school. Dark (away) jerseys, whole team matching: flip to the black side after the game. Order at thop.orderphotos.online/ordering/access, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)],
+ lal:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'11:30',title:'Picture day',short:'Pics',note:'Right after our 10:45 AM game at Thompson. MVHS is a 1 to 2 minute drive, so head straight over. Dark (away) jerseys, whole team matching. Order at thop.orderphotos.online/ordering/access, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)],
+ nug:[Object.assign({id:'x_pics0109',date:'2027-01-09',at:'12:00',title:'Picture day',short:'Pics',note:'Before our 12:35 PM game at Thompson. Be at MVHS by about 11:50 in dark (away) jerseys, then drive over to Thompson (1 to 2 minutes) for warm-ups. Order at thop.orderphotos.online/ordering/access, code 948JVEA6, or pay cash/check that day. Details in News.'},PIC_LOC)]};
 function teamEvents(k){const ti=TINFO[k]||{},mine=ti.events||[],gone=ti.evGone||[];
   return mine.concat((EXTRA_EV[k]||[]).filter(x=>!gone.includes(x.id)&&!mine.some(m=>m.id===x.id))).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at))}
 function feedFor(k){const t=TEAMS[k],kit=st(k);const ev=[];const today=new Date();today.setHours(0,0,0,0);
@@ -485,7 +485,7 @@ Where: Murrieta Valley High, downstairs gym entrance at the Breeze Way, 42200 Ni
 
 What to wear: dark (away) jersey. The whole team needs to match.${x.j}
 
-Ordering: picture packages are not included with registration. Order ahead at https://shop.thop.com/ordering/with?key=948JVEA6 (or go to shop.thop.com and enter code 948JVEA6). You can also pay cash or check on picture day.
+Ordering: picture packages are not included with registration. Order ahead at https://thop.orderphotos.online/ordering/access and enter code 948JVEA6 (if the link on the flyer doesn’t work, use this one). You can also pay cash or check on picture day.
 
 Can’t make it? Make-up picture day is Saturday, January 16, 10:00 AM to 12:00 PM. You can also book an in-studio appointment at the photographer’s San Jacinto office by January 16 (Tuesday to Friday, 10:00 AM to 4:30 PM; booking reopens January 7). Call 951-654-9999 or go to https://thop.com/contact.
 
@@ -613,3 +613,12 @@ function seedTally1219(){try{
   S.box[id]=b;ls('box',S.box);db.doc('box/'+id).set(JSON.parse(JSON.stringify(b))).then(()=>{localStorage.setItem('seed.tl1219','1');schedulePublish();if(typeof renderAll==='function')renderAll()}).catch(e=>console.log('seedTally1219',e));
 }catch(e){console.log('seedTally1219',e)}}
 FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedTally1219,11000)});
+
+/* ---------- One-time (12/20): new picture-order link in the pinned Picture day posts ---------- */
+async function seedPicLink(){try{
+  if(!db||!FB.auth.currentUser||localStorage.getItem('seed.piclink'))return;
+  for(const k of ['buf','lal','nug']){const ex=await db.collection(`teams/${k}/posts`).where('seed','==','pics0109').limit(1).get();
+    if(ex.size){const x=picsText(k);await db.doc(`teams/${k}/posts/${ex.docs[0].id}`).update({body:x.body})}}
+  localStorage.setItem('seed.piclink','1');schedulePublish();
+}catch(e){console.log('seedPicLink',e)}}
+FB.auth.onAuthStateChanged&&FB.auth.onAuthStateChanged(u=>{if(u&&/^niko\.sirios@/i.test(u.email||''))setTimeout(seedPicLink,12000)});
