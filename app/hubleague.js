@@ -94,18 +94,22 @@ function renderLeague(){const el=$('lgBody');if(!el)return;
   if(!LGST.d||!dates.includes(LGST.d))LGST.d=dates.find(d=>d>=today)||dates[dates.length-1]||'';
   const chip=(on,attr,label)=>`<button class="chip ${on?'t':''}" ${attr} style="cursor:pointer;border:1px solid var(--line);${on?'background:var(--gold);color:#111;font-weight:800':''}">${label}</button>`;
   const star=LGSTAR.filter(p=>I.T[p]);
-  el.innerHTML=`<div class="panel"><h2>League · ${esc(LG.season||'')} <span class="r">from the league website · updated ${esc(lgAgo(LG.updated||LG.checked))}${LG.checked&&LG.checked!==LG.updated?` · checked ${esc(lgAgo(LG.checked))}`:''}</span></h2>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="lgQ" type="search" placeholder="Find any team (e.g. Auburn, Colorado, Sparks)" value="${esc(LGST.q)}" style="flex:1;min-width:220px">
-     ${chip(LGST.v==='div','data-lv="div"','By division')}${chip(LGST.v==='date','data-lv="date"','By Saturday')}</div>
+  if(LGST.lastCur!==cur){LGST.lastCur=cur;const mine=Object.entries(LGDIV).find(([kk,dv])=>dv===divOf(cur));if(mine)LGST.dv=mine[0]}
+  const dvN=(divs.find(d=>d.key===LGST.dv)||{}).name||'';
+  el.innerHTML=`<div class="panel" style="padding-top:10px;padding-bottom:10px"><input id="lgQ" type="search" placeholder="Find any team (e.g. Auburn, Colorado, Sparks)" value="${esc(LGST.q)}" style="width:100%">
+    <button id="lgFold" style="display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;padding:8px 12px;font:inherit;text-align:left;cursor:pointer"><span style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.65">League</span><b style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px">${esc(LGST.v==='date'?lgFd(LGST.d):dvN)} · updated ${esc(lgAgo(LG.updated||LG.checked))}</b><span style="opacity:.6">${LGST.open?'▴':'▾'}</span></button>
+    ${LGST.open?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${chip(LGST.v==='div','data-lv="div"','By division')}${chip(LGST.v==='date','data-lv="date"','By Saturday')}</div>
+     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${LGST.v==='date'?dates.map(d=>chip(d===LGST.d,`data-ld="${d}"`,esc(lgFd(d)))).join(''):divs.map(d=>chip(d.key===LGST.dv,`data-ldv="${d.key}"`,esc(d.name))).join('')}</div>
+     <div class="small" style="margin-top:6px;opacity:.7">${esc(LG.season||'')} · from the league website${LG.checked&&LG.checked!==LG.updated?` · checked ${esc(lgAgo(LG.checked))}`:''}</div>`:''}
     <div id="lgFound"></div>
-    ${star.length?`<h3 style="margin:14px 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase">Teams you follow</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px">${star.map(p=>lgCard(p)).join('')}</div>`:''}
+    ${star.length?`<h3 style="margin:12px 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase">Teams you follow</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px">${star.map(p=>lgCard(p)).join('')}</div>`:''}
   </div>
-  <div class="panel">${LGST.v==='date'?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${dates.map(d=>chip(d===LGST.d,`data-ld="${d}"`,esc(lgFd(d)))).join('')}</div>${lgDay(LGST.d)}`
-    :`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${divs.map(d=>chip(d.key===LGST.dv,`data-ldv="${d.key}"`,esc(d.name))).join('')}</div>${lgDiv(divs.find(d=>d.key===LGST.dv))}`}</div>`;
+  <div class="panel">${LGST.v==='date'?lgDay(LGST.d):lgDiv(divs.find(d=>d.key===LGST.dv))}</div>`;
   const q=$('lgQ');const found=()=>{const s=LGST.q.trim().toLowerCase();const box=$('lgFound');if(!s){box.innerHTML='';return}
     const hits=Object.values(I.T).filter(t=>(t.full+' '+t.short+' '+t.dvn).toLowerCase().includes(s)).sort((a,b)=>divs.findIndex(d=>d.key===a.dv)-divs.findIndex(d=>d.key===b.dv)).slice(0,24);
     box.innerHTML=hits.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px">${hits.map(t=>lgCard(t.pid)).join('')}</div>`:'<p class="small" style="margin:8px 0 0">No team by that name.</p>';lgWire(box)};
   q.oninput=()=>{LGST.q=q.value;found()};found();
+  $('lgFold').onclick=()=>{LGST.open=!LGST.open;renderLeague()};
   el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{LGST.v=b.dataset.lv;renderLeague()});
   el.querySelectorAll('[data-ldv]').forEach(b=>b.onclick=()=>{LGST.dv=b.dataset.ldv;renderLeague()});
   el.querySelectorAll('[data-ld]').forEach(b=>b.onclick=()=>{LGST.d=b.dataset.ld;renderLeague()});
