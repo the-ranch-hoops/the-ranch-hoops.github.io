@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1798005024"></script>
-<script src="../app/fb.js?v=1798005024"></script>
+<script src="../app/firebase-config.js?v=1798007680"></script>
+<script src="../app/fb.js?v=1798007680"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -668,7 +668,7 @@ function renderTabs(){
 function renderAll(){applyTheme();renderTabs();if(view==='game'){renderGame();renderRot();preview()}else if(view==='practice')renderPractice();else if(view==='notes')renderNotes();else if(view==='season')renderSeason();else if(view==='playbook')renderPlaybook();else if(view==='parents')renderParents();else if(view==='chat')renderHubChat();else if(view==='league')renderLeague();else if(view==='film')renderFilm();else renderLib()}
 
 /* ---------- UI: game ---------- */
-function renderGame(){
+function renderGame(){gAutoNext();
   const t=T(),s=st(),g=s.game;
   const sel=$('gSel');
   sel.innerHTML=G(cur).map((x,i)=>`<option value="${i}">${esc(x.date)} · ${x.ha==='HOME'?'vs':'@'} ${esc(x.opp)} · ${esc(x.time)}</option>`).join('')+`<option value="-1">Other / custom game</option>`;
@@ -676,7 +676,7 @@ function renderGame(){
   ['Date','Time','Opp','Gym','Court','Jersey'].forEach(f=>{const el=$('g'+f);if(document.activeElement!==el)el.value=g[f.toLowerCase()]||'';el.oninput=()=>{g[f.toLowerCase()]=el.value;if(f==='Jersey')g.jerseyTouched=true;save();preview()}});
   const c=$('tCoach');if(document.activeElement!==c)c.value=s.coach;c.oninput=()=>{s.coach=c.value;save();preview()};
   document.querySelectorAll('#gHA button').forEach(b=>{b.classList.toggle('on',b.dataset.v===g.ha);b.onclick=()=>{g.ha=b.dataset.v;if(!g.jerseyTouched)g.jersey=g.ha==='HOME'?t.light:t.dark;save();renderGame();preview()}});
-  sel.onchange=()=>{s.gi=+sel.value;s.game=s.gi>=0?Object.assign({},G(cur)[s.gi]):{date:'',time:'',opp:'',gym:'',court:'',ha:'HOME',jersey:T().light,logo:'',sid:''};save();renderGame();preview()};
+  sel.onchange=()=>{s.gi=+sel.value;s.gPin=s.gi>=0?boxId(cur,G(cur)[s.gi]):'';s.game=s.gi>=0?Object.assign({},G(cur)[s.gi]):{date:'',time:'',opp:'',gym:'',court:'',ha:'HOME',jersey:T().light,logo:'',sid:''};save();renderGame();preview()};
   $('gameNote').textContent=t.div+' · '+t.fmt.note.split('·')[0];
   const sid=$('gSid');const pre='B|'+t.div.split(' ')[0]+'|';
   sid.innerHTML='<option value="">— none —</option>'+Object.keys(SCOUT).filter(x=>x.startsWith(pre)).sort().map(x=>`<option value="${esc(x)}">${esc(SCOUT[x].div+' '+SCOUT[x].name)}</option>`).join('');
@@ -1042,6 +1042,11 @@ function renderLib(){const lv=T().lv;
 
 /* ---------- season: schedule, results, stats, standings, cards ---------- */
 let seView='cards',cardKind='sched',boxSel=null;
+// Game day moves on by itself once the selected game has a final score, unless the coach picked that game by hand.
+function gFinal(k,g){const b=S.box[boxId(k,g)];return !!(b&&b.us!==''&&b.us!=null&&b.them!==''&&b.them!=null)}
+function gAutoNext(){const s=st(),L=G(cur);if(!(s.gi>=0)||!L[s.gi])return;const g0=L[s.gi],id=boxId(cur,g0);if(!gFinal(cur,g0)||s.gPin===id)return;
+  const d0=gYmd(g0)||'';let bi=-1;L.forEach((x,i)=>{if(i===s.gi||x.hidden||gFinal(cur,x))return;const d=gYmd(x)||'';if(d<d0)return;if(bi<0||d<(gYmd(L[bi])||''))bi=i});
+  if(bi<0)return;s.gi=bi;s.game=Object.assign({},L[bi]);s.gPin='';save()}
 function G(k){return (S.sched&&S.sched[k]&&S.sched[k].games)||TEAMS[k].games}
 function gYmd(g){const m=String(g.date||'').match(/(\d+)\/(\d+)\/(\d+)/);if(!m)return '';const y=+m[3]<100?2000+ +m[3]:+m[3];return ymd(new Date(y,+m[1]-1,+m[2]))}
 function boxId(k,g){return k+'_'+gYmd(g)+'_'+String(g.sid||g.opp||'').replace(/[^A-Za-z0-9]+/g,'')}
