@@ -1,12 +1,17 @@
 /* ---------- Phone layout: slim pinned team bar, folding setup sections, schedule as cards ---------- */
 (()=>{const st=document.createElement('style');st.textContent=`
-@media (prefers-color-scheme:dark){.tab img,#lgBody img,#lgOv img,#fmBody img:not([src*="ytimg"]),#tmOv img{filter:drop-shadow(0 0 .8px #fff) drop-shadow(0 0 .8px #fff)}}
+/* every team logo gets an outline: white in dark mode, a thin dark one in light mode */
+img[src^="data:image/png"]:not(.noline),img[src^="data:image/svg"]:not(.noline),img[src$="logo.png"]:not(.noline),img[src*="/logos/"],img[src*="sportngin"],.tab img{filter:drop-shadow(0 0 .6px rgba(0,0,0,.55)) drop-shadow(0 0 .6px rgba(0,0,0,.35))}
+@media (prefers-color-scheme:dark){img[src^="data:image/png"]:not(.noline),img[src^="data:image/svg"]:not(.noline),img[src$="logo.png"]:not(.noline),img[src*="/logos/"],img[src*="sportngin"],.tab img{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 .5px #fff)}}
 @media (max-width:760px){
-  .top{position:static!important}
-  #teamTabs.teams{position:sticky;top:0;z-index:60;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));scrollbar-width:none;-webkit-overflow-scrolling:touch;box-shadow:0 3px 10px rgba(0,0,0,.12)}
-  #teamTabs.teams::-webkit-scrollbar{display:none}
-  #teamTabs .tab{flex:0 0 auto;padding:3px 10px 3px 4px;gap:6px}#teamTabs .tab img{height:24px;width:30px}
+  .top{position:static!important;padding-bottom:calc(6px + env(safe-area-inset-top,0px))!important;border-bottom:0!important}
+  #teamTabs.teams{position:sticky;top:0;z-index:95;display:flex;flex-wrap:nowrap;justify-content:space-between;gap:6px;padding:8px 10px;padding-top:calc(4px + env(safe-area-inset-top,0px));margin-top:calc(-1 * env(safe-area-inset-top,0px));background:#111;border-bottom:1px solid #000;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+  #teamTabs .tab{flex:1 1 0;min-width:0;justify-content:center;padding:6px 6px;gap:6px;font-size:17px;background:#1d1f23;border-color:#333;color:#ecebe6}
+  #teamTabs .tab.on{flex:0 0 auto;padding:6px 12px;background:#26282d;border-color:var(--tc1)}
+  #teamTabs .tab img{height:32px;width:36px;flex:none}
+  #teamTabs .tab .tn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #teamTabs .tab:not(.on) .tn{display:none}
+  #teamTabs .tab .small{font-size:14px;font-weight:800;opacity:.8}
   .panel[data-fold]>h2{cursor:pointer;display:flex;align-items:center;gap:8px}
   .panel[data-fold]>h2::after{content:'▾';margin-left:auto;opacity:.6;font-size:14px;order:9}
   .panel[data-fold].fo>h2::after{content:'▴'}
@@ -32,3 +37,4 @@ function hubFold(){if(!matchMedia('(max-width:760px)').matches)return;
 document.addEventListener('click',e=>{const h=e.target.closest('.panel[data-fold]>h2');if(!h||e.target.closest('button,a,input,select,label')||!matchMedia('(max-width:760px)').matches)return;
   const p=h.parentNode;const o=!p.classList.contains('fo');p.classList.toggle('fo',o);localStorage.setItem('fold.'+p.dataset.fold,o?'1':'0')});
 new MutationObserver(()=>{clearTimeout(window.__hf);window.__hf=setTimeout(hubFold,30)}).observe(document.documentElement,{childList:true,subtree:true});
+

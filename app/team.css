@@ -156,3 +156,6 @@ body:before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 .ic{width:1.35em;height:1.35em;vertical-align:-.32em;object-fit:contain;display:inline-block}.gic{width:30px;height:30px;object-fit:contain;display:block}
 
 .top .rf{margin-left:auto}
+/* every team logo gets an outline: white in dark mode, a thin dark one in light mode */
+img[src^="data:image/png"]:not(.noline),img[src^="data:image/svg"]:not(.noline),img[src$="logo.png"]:not(.noline),img[src*="/logos/"],img[src*="sportngin"]{filter:drop-shadow(0 0 .6px rgba(0,0,0,.55)) drop-shadow(0 0 .6px rgba(0,0,0,.35))}
+@media (prefers-color-scheme:dark){img[src^="data:image/png"]:not(.noline),img[src^="data:image/svg"]:not(.noline),img[src$="logo.png"]:not(.noline),img[src*="/logos/"],img[src*="sportngin"]{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 .5px #fff)}}

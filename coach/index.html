@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797994316"></script>
-<script src="../app/fb.js?v=1797994316"></script>
+<script src="../app/firebase-config.js?v=1797995069"></script>
+<script src="../app/fb.js?v=1797995069"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -491,7 +491,7 @@ const TLOGO={"buf": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAA1CAYAA
 let LOGOS={},SCOUT={},TEAMLOGO={},DIVT={};
 const LOC=['Shivela Middle School (indoor)','Winchester Creek Park (outdoor)','Cal Oaks Sports Park','Other (write in)'];
 const TAGS=['Footwork','Layups / finishing','Ball handling','Passing','Shooting','Free throws','Rebounding','Toughness','Defense','Help defense','Transition','Spacing','Sets / plays','Inbounds','Press break','Ball screens','New players','Conditioning','Fun / team'];
-const ORDER=['buf','nug','lal'];
+const ORDER=['lal','nug','buf'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 let db=null,user=null,dl=null,dict=null,me='';
 let cur='buf',view='game',pv='sub',weekOff=0,selPr=null,dTag='';
@@ -2643,7 +2643,8 @@ function fmbAll(){const L=(FMB.list||[]).slice();const have=new Set(L.map(v=>v.y
 const fmbTeamOf=v=>(v.bb&&TEAMS[v.bb]?v.bb:'')||v.k||ORDER.find(k=>v.div===divOf(k)&&[TEAMS[k].short,TEAMS[k].name].some(n=>fmbNK(n)===fmbNK(v.team)||fmbNK(TEAMS[k].name).includes(fmbNK(v.team))))||'';
 const fmbRes=v=>{if(v.us===''||v.us==null||v.them===''||v.them==null)return '';const a=+v.us,b=+v.them;return `${a>b?'W':a<b?'L':'T'} ${a}-${b}`};
 const fmbHits=(v,q)=>{if(!q)return true;const h=fmbNK([v.title,v.opp,v.oppCoach,v.season,v.div,v.team,v.round,v.notes].join(' '));return fmbNK(q).split(' ').every(w=>h.includes(w))};
-function fmbOppLogo(v){const d=v.div;const id=Object.keys(DIVT||{}).find(x=>DIVT[x].div===d&&fmbNK(DIVT[x].name)===fmbNK(v.opp));return id?logoOf(id):''}
+const FMB_LOGO={"suns": "phoenix-suns", "kings": "sacramento-kings", "heat": "miami-heat", "pelicans": "new-orleans-pelicans", "nets": "brooklyn-nets", "rockets": "houston-rockets", "bucks": "milwaukee-bucks", "clippers": "los-angeles-clippers", "celtics": "boston-celtics", "mavericks": "dallas-mavericks", "bulls": "chicago-bulls", "warriors": "golden-state-warriors", "knicks": "new-york-knicks", "hornets": "charlotte-hornets", "spurs": "san-antonio-spurs", "lakers": "los-angeles-lakers", "raptors": "toronto-raptors", "magic": "orlando-magic", "timberwolves": "minnesota-timberwolves", "nuggets": "denver-nuggets", "76ers": "philadelphia-76ers", "sixers": "philadelphia-76ers", "wizards": "washington-wizards", "grizzlies": "memphis-grizzlies", "blazers": "portland-trail-blazers", "trail blazers": "portland-trail-blazers", "pistons": "detroit-pistons", "hawks": "atlanta-hawks", "cavaliers": "cleveland-cavaliers", "pacers": "indiana-pacers", "thunder": "oklahoma-city-thunder", "jazz": "utah-jazz", "houston": "houston-cougars", "georgetown": "georgetown-hoyas", "ohio state": "ohio-state-buckeyes", "cal berkeley": "california-golden-bears", "cal": "california-golden-bears", "california": "california-golden-bears", "villanova": "villanova-wildcats", "usc": "usc-trojans", "ucla": "ucla-bruins", "duke": "duke-blue-devils", "gonzaga": "gonzaga-bulldogs", "alabama": "alabama-crimson-tide", "sdsu": "san-diego-state-aztecs", "san diego state": "san-diego-state-aztecs", "arizona": "arizona-wildcats", "texas tech": "texas-tech-red-raiders", "unlv": "unlv-rebels", "colorado": "colorado-buffaloes", "air force": "air-force-falcons"};
+function fmbOppLogo(v){const d=v.div;const id=Object.keys(DIVT||{}).find(x=>DIVT[x].div===d&&fmbNK(DIVT[x].name)===fmbNK(v.opp));const l=id&&logoOf(id);if(l)return l;const sl=FMB_LOGO[fmbNK(v.opp)];return sl?'/app/logos/teams/'+sl+'.png':''}
 function fmbNoCC(f){const send=()=>{try{['captions','cc'].forEach(m=>f.contentWindow.postMessage(JSON.stringify({event:'command',func:'unloadModule',args:[m]}),'*'))}catch(e){}};
   f.addEventListener('load',()=>{try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:'fmbIfr'}),'*')}catch(e){}[600,1500,3000,6000].forEach(t=>setTimeout(send,t))})}
 
@@ -2653,7 +2654,7 @@ function renderFilm(){const el=$('fmBody');if(!el)return;fmbSub();
   const VT=FMB.team==='all'?V:V.filter(v=>fmbTeamOf(v)===FMB.team);
   const kindOk=v=>!FMB.kind||(FMB.kind==='game'?!v.kind:v.kind===FMB.kind);
   const seasons=[...new Set(VT.map(v=>v.season).filter(Boolean))].sort((a,b)=>fmbSeasonKey(b)-fmbSeasonKey(a));if(FMB.season&&!seasons.includes(FMB.season))FMB.season='';
-  const L=VT.filter(v=>kindOk(v)&&(!FMB.season||v.season===FMB.season)&&fmbHits(v,FMB.q)).sort((a,b)=>fmbSeasonKey(b.season)-fmbSeasonKey(a.season)||(b.date||'').localeCompare(a.date||''));
+  const L=VT.filter(v=>kindOk(v)&&(!FMB.season||v.season===FMB.season)&&fmbHits(v,FMB.q)).sort((a,b)=>fmbSeasonKey(b.season)-fmbSeasonKey(a.season)||(b.date||'0').localeCompare(a.date||'0'));
   const REC={};if(FMB.team!=='all')VT.forEach(v=>{if(v.kind==='scout'||v.kind==='allstar')return;const r=fmbRes(v);if(!r)return;(REC[v.season]=REC[v.season]||{})[(v.date||'')+'|'+fmbNK(v.opp)]=r[0]});
   const recOf=s=>{const R=Object.values(REC[s]||{});if(!R.length)return '';const w=R.filter(x=>x==='W').length,l=R.filter(x=>x==='L').length,t=R.length-w-l;return `${w}-${l}${t?'-'+t:''}`};
   const hist=FMB.q.trim().length>=3?V.filter(v=>v.opp&&fmbNK(v.opp).includes(fmbNK(FMB.q))).sort((a,b)=>(a.date||'').localeCompare(b.date||'')):[];
@@ -2673,7 +2674,7 @@ function renderFilm(){const el=$('fmBody');if(!el)return;fmbSub();
    <div class="panel">${L.length?L.map(v=>{const hd=v.season!==last?`<h3 style="margin:14px 0 6px;display:flex;gap:10px;align-items:baseline">${esc(fmbSL(v.season)||'No season')}${recOf(v.season)?`<span class="small" style="font-weight:800">${recOf(v.season)}</span>`:''}</h3>`:'';last=v.season;
       const r=fmbRes(v),lg=fmbOppLogo(v);return hd+`<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
        <button data-fbp="${esc(v.id)}" aria-label="Play" style="position:relative;flex:none;width:128px;height:72px;border:0;padding:0;border-radius:8px;overflow:hidden;cursor:pointer;background:#000"><img loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(v.yt)}/mqdefault.jpg" alt="" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:24px;text-shadow:0 1px 4px #000">▶</span></button>
-       <div style="flex:1;min-width:0"><div>${v.kind==='scout'?'<span class="chip">Scouting</span> ':v.kind==='allstar'?'<span class="chip">All-Star</span> ':v.kind==='playoff'?'<span class="chip">Playoffs</span> ':''}${lg?`<img src="${esc(lg)}" alt="" style="width:22px;height:22px;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 0 1px rgba(0,0,0,.6))"> `:''}<b>${v.opp?'vs '+esc(v.opp):esc(v.title||'Game')}</b>${r?` <span style="font-weight:900;color:${r[0]==='W'?'#2e7d32':r[0]==='L'?'#c62828':'inherit'}">${r}</span>`:''}${v.round?` <span class="small"><b>${esc(v.round)}</b></span>`:''}${v.part&&v.part!=='Full game'?` <span class="small">${esc(v.part)}</span>`:''}</div>
+       <div style="flex:1;min-width:0"><div>${v.kind==='scout'?'<span class="chip">Scouting</span> ':v.kind==='allstar'?'<span class="chip">All-Star</span> ':v.kind==='playoff'?'<span class="chip">Playoffs</span> ':''}${lg?`<img src="${esc(lg)}" alt="" style="width:22px;height:22px;object-fit:contain;vertical-align:middle"> `:''}<b>${v.opp?'vs '+esc(v.opp):esc(v.title||'Game')}</b>${r?` <span style="font-weight:900;color:${r[0]==='W'?'#2e7d32':r[0]==='L'?'#c62828':'inherit'}">${r}</span>`:''}${v.round?` <span class="small"><b>${esc(v.round)}</b></span>`:''}${v.part&&v.part!=='Full game'?` <span class="small">${esc(v.part)}</span>`:''}</div>
         <div class="small">${esc([v.div,v.team].filter(Boolean).join(' '))}${v.date?' · '+esc(fmtD(v.date))+' '+v.date.slice(0,4):''}${v.src==='box'?' · from Game results':''}</div>${v.notes?`<div class="small"><i>${esc(v.notes)}</i></div>`:''}</div>
        ${v.src==='box'?'':`<button class="btn ghost sm" data-fbe="${esc(v.id)}">Edit</button>`}</div>`}).join('')
      :`<p class="small">${V.length?'Nothing matches.':'No basketball film yet. Game videos you save on Game results show up here, and so does basketball film in the football Hub’s Film library.'}</p>`}</div>`;
@@ -2711,13 +2712,18 @@ function fmbEdit(v){const nw=!v;v=v||{sport:'bb',team:TEAMS[cur].short,div:divOf
 
 /* ---------- Phone layout: slim pinned team bar, folding setup sections, schedule as cards ---------- */
 (()=>{const st=document.createElement('style');st.textContent=`
-@media (prefers-color-scheme:dark){.tab img,#lgBody img,#lgOv img,#fmBody img:not([src*="ytimg"]),#tmOv img{filter:drop-shadow(0 0 .8px #fff) drop-shadow(0 0 .8px #fff)}}
+/* every team logo gets an outline: white in dark mode, a thin dark one in light mode */
+img[src^="data:image/png"]:not(.noline),img[src^="data:image/svg"]:not(.noline),img[src$="logo.png"]:not(.noline),img[src*="/logos/"],img[src*="sportngin"],.tab img{filter:drop-shadow(0 0 .6px rgba(0,0,0,.55)) drop-shadow(0 0 .6px rgba(0,0,0,.35))}
+@media (prefers-color-scheme:dark){img[src^="data:image/png"]:not(.noline),img[src^="data:image/svg"]:not(.noline),img[src$="logo.png"]:not(.noline),img[src*="/logos/"],img[src*="sportngin"],.tab img{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 .5px #fff)}}
 @media (max-width:760px){
-  .top{position:static!important}
-  #teamTabs.teams{position:sticky;top:0;z-index:60;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));scrollbar-width:none;-webkit-overflow-scrolling:touch;box-shadow:0 3px 10px rgba(0,0,0,.12)}
-  #teamTabs.teams::-webkit-scrollbar{display:none}
-  #teamTabs .tab{flex:0 0 auto;padding:3px 10px 3px 4px;gap:6px}#teamTabs .tab img{height:24px;width:30px}
+  .top{position:static!important;padding-bottom:calc(6px + env(safe-area-inset-top,0px))!important;border-bottom:0!important}
+  #teamTabs.teams{position:sticky;top:0;z-index:95;display:flex;flex-wrap:nowrap;justify-content:space-between;gap:6px;padding:8px 10px;padding-top:calc(4px + env(safe-area-inset-top,0px));margin-top:calc(-1 * env(safe-area-inset-top,0px));background:#111;border-bottom:1px solid #000;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+  #teamTabs .tab{flex:1 1 0;min-width:0;justify-content:center;padding:6px 6px;gap:6px;font-size:17px;background:#1d1f23;border-color:#333;color:#ecebe6}
+  #teamTabs .tab.on{flex:0 0 auto;padding:6px 12px;background:#26282d;border-color:var(--tc1)}
+  #teamTabs .tab img{height:32px;width:36px;flex:none}
+  #teamTabs .tab .tn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #teamTabs .tab:not(.on) .tn{display:none}
+  #teamTabs .tab .small{font-size:14px;font-weight:800;opacity:.8}
   .panel[data-fold]>h2{cursor:pointer;display:flex;align-items:center;gap:8px}
   .panel[data-fold]>h2::after{content:'▾';margin-left:auto;opacity:.6;font-size:14px;order:9}
   .panel[data-fold].fo>h2::after{content:'▴'}
@@ -2743,6 +2749,7 @@ function hubFold(){if(!matchMedia('(max-width:760px)').matches)return;
 document.addEventListener('click',e=>{const h=e.target.closest('.panel[data-fold]>h2');if(!h||e.target.closest('button,a,input,select,label')||!matchMedia('(max-width:760px)').matches)return;
   const p=h.parentNode;const o=!p.classList.contains('fo');p.classList.toggle('fo',o);localStorage.setItem('fold.'+p.dataset.fold,o?'1':'0')});
 new MutationObserver(()=>{clearTimeout(window.__hf);window.__hf=setTimeout(hubFold,30)}).observe(document.documentElement,{childList:true,subtree:true});
+
 
 const COACHDB={doc:p=>{const r=FB.db.doc(p);return Object.assign({},r,{set:(v,o)=>{if(/^(kit|practices|sched|config|box|standings)\//.test(p))window.LOCAL_EDIT=Date.now();return r.set(v,o)},onSnapshot:(f,e)=>r.onSnapshot(s=>{f(s);schedulePublish()},e)})},
   collection:p=>{const c=FB.db.collection(p);return Object.assign({},c,{onSnapshot:(f,e)=>c.onSnapshot(q=>{f(q);schedulePublish()},e)})}};
