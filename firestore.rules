@@ -8,6 +8,11 @@ service cloud.firestore {
       return signedIn() && request.auth.token.email != null && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in ['niko.sirios@gmail.com', 'adamalfaro7@gmail.com'] /*coaches*/;
     }
+    // Film is shot and posted by Niko on his YouTube channel: only he edits film details.
+    function isFilmOwner() {
+      return signedIn() && request.auth.token.email != null && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == 'niko.sirios@gmail.com';
+    }
     function memberDoc(t) { return /databases/$(database)/documents/teams/$(t)/members/$(request.auth.uid); }
     function isMember(t) { return signedIn() && exists(memberDoc(t)) && get(memberDoc(t)).data.status == 'ok'; }
 
@@ -47,7 +52,11 @@ service cloud.firestore {
     // a football team's other coaches can watch the films tagged with their team (field fb).
     match /fbfilm/{id} {
       allow read: if isCoach() || (resource.data.fb is string && isTeamCoach(resource.data.fb));
-      allow write: if isCoach();
+      allow write: if isFilmOwner();
+    }
+    // The Hubs read filmowner/* to decide whether to show film edit buttons; only the film owner can.
+    match /filmowner/{doc} {
+      allow read: if isFilmOwner();
     }
 
     match /teams/{t} {

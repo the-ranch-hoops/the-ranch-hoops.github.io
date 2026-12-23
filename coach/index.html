@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797997555"></script>
-<script src="../app/fb.js?v=1797997555"></script>
+<script src="../app/firebase-config.js?v=1797997654"></script>
+<script src="../app/fb.js?v=1797997654"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -2650,7 +2650,9 @@ async function tallyPrint(k,b,R0){const t=T(),mode=tallyMode(k),K=TALLY_KEYS[mod
    plus every game video saved on Game results here. Nothing is copied: one library for both Hubs.
    fbfilm doc: {yt,title,date,sport:'bb',season:'Winter 2026',div:'5/6',team:'Buffaloes',opp,us,them,kind:''|'playoff'|'allstar'|'scout',part,notes,at,by} */
 (()=>{const st=document.createElement('style');st.textContent='@media (max-width:760px){#fmBody [data-fbp][aria-label=Play]{width:104px!important;height:58px!important}#fmBody .fmrow{font-size:15px}#fmBody .fmrow .small{font-size:12.5px}#fmBody [data-fbe]{padding:6px 10px}}.fmtag{display:inline-block;background:#b3261e;color:#fff;font-size:11px;font-weight:900;letter-spacing:.06em;padding:2px 6px;border-radius:4px;vertical-align:2px;margin-right:4px}';document.head.appendChild(st)})();
-const fmbOwner=()=>!!(user&&/^niko\.sirios@/i.test(user.email||''));
+let FMB_OWN=null;// filled by reading filmowner/check, which only the film owner may read
+const fmbOwner=()=>FMB_OWN===true;
+function fmbOwnerCheck(){if(FMB_OWN!==null||!db)return;FMB_OWN=false;try{db.doc('filmowner/check').get().then(()=>{FMB_OWN=true;if(view==='film')renderFilm()}).catch(()=>{FMB_OWN=false})}catch(e){}}
 const FMB={list:null,denied:false,q:'',kind:'',season:'',team:'cur',play:null,on:null,open:false,lastCur:null};
 const FMB_KINDS=[['','All'],['game','Games'],['playoff','Playoffs'],['allstar','All-Star'],['scout','Scouting']];
 const fmbNK=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -2673,7 +2675,7 @@ function fmbOppLogo(v){const d=v.div;const id=Object.keys(DIVT||{}).find(x=>DIVT
 function fmbNoCC(f){const send=()=>{try{['captions','cc'].forEach(m=>f.contentWindow.postMessage(JSON.stringify({event:'command',func:'unloadModule',args:[m]}),'*'))}catch(e){}};
   f.addEventListener('load',()=>{try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:'fmbIfr'}),'*')}catch(e){}[600,1500,3000,6000].forEach(t=>setTimeout(send,t))})}
 
-function renderFilm(){const el=$('fmBody');if(!el)return;fmbSub();
+function renderFilm(){const el=$('fmBody');if(!el)return;fmbSub();fmbOwnerCheck();
   if(FMB.list===null){el.innerHTML='<div class="panel">Loading film…</div>';return}
   const V=fmbAll();if(FMB.lastCur!==cur){FMB.team=cur;FMB.lastCur=cur}if(FMB.team==='cur')FMB.team=cur;if(FMB.team!=='all'&&!TEAMS[FMB.team])FMB.team='all';
   const VT=FMB.team==='all'?V:V.filter(v=>fmbTeamOf(v)===FMB.team);
