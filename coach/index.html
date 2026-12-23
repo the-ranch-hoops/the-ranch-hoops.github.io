@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797996753"></script>
-<script src="../app/fb.js?v=1797996753"></script>
+<script src="../app/firebase-config.js?v=1797997555"></script>
+<script src="../app/fb.js?v=1797997555"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -2650,6 +2650,7 @@ async function tallyPrint(k,b,R0){const t=T(),mode=tallyMode(k),K=TALLY_KEYS[mod
    plus every game video saved on Game results here. Nothing is copied: one library for both Hubs.
    fbfilm doc: {yt,title,date,sport:'bb',season:'Winter 2026',div:'5/6',team:'Buffaloes',opp,us,them,kind:''|'playoff'|'allstar'|'scout',part,notes,at,by} */
 (()=>{const st=document.createElement('style');st.textContent='@media (max-width:760px){#fmBody [data-fbp][aria-label=Play]{width:104px!important;height:58px!important}#fmBody .fmrow{font-size:15px}#fmBody .fmrow .small{font-size:12.5px}#fmBody [data-fbe]{padding:6px 10px}}.fmtag{display:inline-block;background:#b3261e;color:#fff;font-size:11px;font-weight:900;letter-spacing:.06em;padding:2px 6px;border-radius:4px;vertical-align:2px;margin-right:4px}';document.head.appendChild(st)})();
+const fmbOwner=()=>!!(user&&/^niko\.sirios@/i.test(user.email||''));
 const FMB={list:null,denied:false,q:'',kind:'',season:'',team:'cur',play:null,on:null,open:false,lastCur:null};
 const FMB_KINDS=[['','All'],['game','Games'],['playoff','Playoffs'],['allstar','All-Star'],['scout','Scouting']];
 const fmbNK=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -2686,7 +2687,7 @@ function renderFilm(){const el=$('fmBody');if(!el)return;fmbSub();
   const chip=(on,attr,l)=>`<button class="chip" ${attr} style="cursor:pointer;border:1px solid var(--line);${on?'background:var(--gold);color:#111;font-weight:800':''}">${l}</button>`;
   let last=null;
   const kindL=(FMB_KINDS.find(x=>x[0]===FMB.kind)||FMB_KINDS[0])[1];const teamL=FMB.team==='all'?'All basketball':`${TEAMS[FMB.team].short} ${divOf(FMB.team)}`;
-  el.innerHTML=`<div class="panel" style="padding-top:10px;padding-bottom:10px"><div style="display:flex;gap:8px;align-items:center"><input id="fmbQ" type="search" value="${esc(FMB.q)}" placeholder="Search film: opponent, season, team…" style="flex:1;min-width:0"><button class="btn ghost sm" id="fmbAdd" title="Add a video">+ Add</button></div>
+  el.innerHTML=`<div class="panel" style="padding-top:10px;padding-bottom:10px"><div style="display:flex;gap:8px;align-items:center"><input id="fmbQ" type="search" value="${esc(FMB.q)}" placeholder="Search film: opponent, season, team…" style="flex:1;min-width:0">${fmbOwner()?'<button class="btn ghost sm" id="fmbAdd" title="Add a video">+ Add</button>':''}</div>
     <button id="fmbFold" style="display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;padding:8px 12px;font:inherit;text-align:left;cursor:pointer"><span style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.65">Film</span><b style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px">${esc([teamL,kindL==='All'?'':kindL,FMB.season?fmbSL(FMB.season):''].filter(Boolean).join(' · '))} · ${L.length} video${L.length===1?'':'s'}</b><span style="opacity:.6">${FMB.open?'▴':'▾'}</span></button>
     ${FMB.open?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ORDER.map(k=>chip(FMB.team===k,`data-fbt="${k}"`,`${esc(TEAMS[k].short)} ${esc(divOf(k))}`)).join('')}${chip(FMB.team==='all','data-fbt="all"','All basketball')}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">${FMB_KINDS.map(([v,l])=>chip(FMB.kind===v,`data-fbk="${v}"`,`${l} <span class="small">${VT.filter(x=>!v||(v==='game'?!x.kind:x.kind===v)).length}</span>`)).join('')}
@@ -2701,7 +2702,7 @@ function renderFilm(){const el=$('fmBody');if(!el)return;fmbSub();
        <button data-fbp="${esc(v.id)}" aria-label="Play" style="position:relative;flex:none;width:128px;height:72px;border:0;padding:0;border-radius:8px;overflow:hidden;cursor:pointer;background:#000"><img loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(v.yt)}/mqdefault.jpg" alt="" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:24px;text-shadow:0 1px 4px #000">▶</span></button>
        <div style="flex:1;min-width:0"><div>${v.kind==='scout'?'<span class="fmtag" style="background:#555">SCOUTING</span> ':v.kind==='allstar'?'<span class="fmtag" style="background:#6a4c93">ALL-STAR</span> ':v.kind==='playoff'?'<span class="fmtag">PLAYOFFS</span> ':''}${lg?`<img src="${esc(lg)}" alt="" style="width:22px;height:22px;object-fit:contain;vertical-align:middle"> `:''}<b>${v.opp?'vs '+esc(v.opp):esc(v.title||'Game')}</b>${r?` <span style="font-weight:900;font-size:.82em;white-space:nowrap;color:${r[0]==='W'?'light-dark(#2e7d32,#5cbf6a)':r[0]==='L'?'light-dark(#c62828,#ff6b6b)':'inherit'}">${r}</span>`:''}${v.round?` <span class="small"><b>${esc(v.round)}</b></span>`:''}${v.part&&v.part!=='Full game'?` <span class="small">${esc(v.part)}</span>`:''}</div>
         <div class="small">${esc([fmbSL(v.season),[v.div,v.team].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}${v.date?' · '+esc(fmtD(v.date))+' '+v.date.slice(0,4):''}${v.src==='box'?' · from Game results':''}</div>${v.title&&v.opp?`<div class="small" style="opacity:.75">${esc(v.title)}</div>`:''}${v.notes?`<div class="small"><i>${esc(v.notes)}</i></div>`:''}</div>
-       ${v.src==='box'?'':`<button class="btn ghost sm" data-fbe="${esc(v.id)}">Edit</button>`}</div>`}).join('')
+       ${v.src==='box'||!fmbOwner()?'':`<button class="btn ghost sm" data-fbe="${esc(v.id)}">Edit</button>`}</div>`}).join('')
      :`<p class="small">${V.length?'Nothing matches.':'No basketball film yet. Game videos you save on Game results show up here, and so does basketball film in the football Hub’s Film library.'}</p>`}</div>`;
   const on=(s,f)=>el.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b));
   on('[data-fbt]',b=>{FMB.team=b.dataset.fbt;renderFilm()});
@@ -2710,10 +2711,10 @@ function renderFilm(){const el=$('fmBody');if(!el)return;fmbSub();
   on('[data-fbp]',b=>{FMB.play=b.dataset.fbp;renderFilm();window.scrollTo(0,0)});
   on('[data-fbe]',b=>fmbEdit(V.find(v=>v.id===b.dataset.fbe)));
   if($('fmbIfr'))fmbNoCC($('fmbIfr'));if($('fmbClose'))$('fmbClose').onclick=()=>{FMB.play=null;renderFilm()};
-  if($('fmbSeason'))$('fmbSeason').onchange=()=>{FMB.season=$('fmbSeason').value;renderFilm()};$('fmbAdd').onclick=()=>fmbEdit(null);
+  if($('fmbSeason'))$('fmbSeason').onchange=()=>{FMB.season=$('fmbSeason').value;renderFilm()};if($('fmbAdd'))$('fmbAdd').onclick=()=>fmbEdit(null);
   $('fmbQ').oninput=()=>{FMB.q=$('fmbQ').value;clearTimeout(FMB.qt);FMB.qt=setTimeout(()=>{renderFilm();const i=$('fmbQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)}}
 
-function fmbEdit(v){const nw=!v;v=v||{sport:'bb',team:TEAMS[cur].short,div:divOf(cur),kind:'',part:'Full game'};
+function fmbEdit(v){if(!fmbOwner())return;const nw=!v;v=v||{sport:'bb',team:TEAMS[cur].short,div:divOf(cur),kind:'',part:'Full game'};
   let ov=document.getElementById('fmbOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='fmbOv';ov.className='hmore';
   const f=(id,l,val,ph,type)=>`<div class="f"><label>${l}</label><input id="${id}" ${type?`type="${type}"`:''} value="${esc(val==null?'':val)}" placeholder="${esc(ph||'')}"></div>`;
   ov.innerHTML=`<div class="hms" style="max-width:640px;margin:0 auto;max-height:88vh;overflow:auto"><div class="grab"></div><h2 style="margin:4px 0 8px">${nw?'Add a video':'Edit video'}</h2>
