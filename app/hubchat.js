@@ -54,22 +54,41 @@ const HICON={
  practice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>',
  parents:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .3 5.5 2.6 5.5 5.8"/></svg>',
+ playbook:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3M10 9l-3 3M14 15c2-4 3-5 5-6"/><circle cx="15" cy="10" r="1.6"/></svg>',
+ notes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/></svg>',
+ season:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
+ league:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+ film:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>',
+ drills:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg>',
  more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'};
-function hbarInit(){if(document.getElementById('hbar'))return;
-  const n=document.createElement('nav');n.id='hbar';n.className='hbar';
-  n.innerHTML=[['game','Game day'],['practice','Practice'],['chat','Chat'],['parents','Parents'],['more','More']].map(([k,l])=>`<button data-hv="${k}">${HICON[k]}<span>${l}</span></button>`).join('');
-  document.body.appendChild(n);
+const HVIEWS=[['game','Game day','<img class="ic" src="/app/ic/court.png" alt=""> Game day'],['practice','Practice','<img class="ic" src="/app/ic/calendar.png" alt=""> Practice'],['chat','Chat','💬 Chat'],['parents','Parents','<img class="ic" src="/app/ic/parentview.png" alt=""> Parents'],
+  ['playbook','Playbook','<img class="ic" src="/app/ic/playbook.png" alt=""> Playbook'],['notes','Notes','<img class="ic" src="/app/ic/notes.png" alt=""> Work-on notes'],['season','Season','<img class="ic" src="/app/ic/standings.png" alt=""> Season & standings'],
+  ['league','League','🏀 League · every division'],['film','Film','🎬 Film'],['drills','Drills','🏀 Drill library']];
+const HB_DEF=['game','practice','chat','parents'];
+function hbarPick(){try{const p=JSON.parse(localStorage.getItem('hbar.pick')||'null');if(Array.isArray(p)&&p.length===4&&p.every(k=>HVIEWS.some(v=>v[0]===k)))return p}catch(e){}return HB_DEF.slice()}
+function hbarInit(){let n=document.getElementById('hbar');if(!n){n=document.createElement('nav');n.id='hbar';n.className='hbar';document.body.appendChild(n)}
+  n.innerHTML=hbarPick().map(k=>{const v=HVIEWS.find(x=>x[0]===k);return `<button data-hv="${k}">${HICON[k]||''}<span>${v[1]}</span></button>`}).join('')+`<button data-hv="more">${HICON.more}<span>More</span></button>`;
   n.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{const v=b.dataset.hv;if(v==='more')return hbarMore();view=v;ls('view',view);renderAll();window.scrollTo(0,0)});
   hbarSync();hcBadge()}
-function hbarSync(){const b=document.getElementById('hbar');if(!b)return;const inMore=['notes','playbook','season','league','film','drills'].includes(view);b.querySelectorAll('[data-hv]').forEach(x=>x.classList.toggle('on',x.dataset.hv===view||(x.dataset.hv==='more'&&inMore)))}
+function hbarSync(){const b=document.getElementById('hbar');if(!b)return;const pick=hbarPick();const inMore=!pick.includes(view);b.querySelectorAll('[data-hv]').forEach(x=>x.classList.toggle('on',x.dataset.hv===view||(x.dataset.hv==='more'&&inMore)))}
+function hbarEdit(){let pick=hbarPick();const ov=document.createElement('div');ov.className='hmore';
+  const draw=()=>{ov.innerHTML=`<div class="hms" style="max-height:86vh;overflow:auto;-webkit-overflow-scrolling:touch"><div class="grab"></div><h3 style="margin:4px 0 2px">Your bottom bar</h3><p class="small" style="margin:0 0 8px">Pick the 4 pages you use most. The rest live under More. Saved on this phone.</p>
+    ${HVIEWS.map(([k,l])=>{const i=pick.indexOf(k);return `<button data-pk="${k}" style="display:flex;align-items:center;gap:10px;padding-top:9px;padding-bottom:9px;${i>=0?'font-weight:900':''}"><span style="width:22px;height:22px;display:inline-grid;place-items:center;border-radius:6px;border:2px solid ${i>=0?'var(--gold)':'var(--line)'};background:${i>=0?'var(--gold)':'transparent'};color:#111;font-size:13px">${i>=0?i+1:''}</span><span style="width:22px;height:22px;display:inline-block">${HICON[k]||''}</span>${l}</button>`}).join('')}
+    <p class="small" id="hbMsg" style="margin:6px 0">${pick.length}/4 picked · tap in the order you want them, left to right</p>
+    <button data-act="save" style="font-weight:900" ${pick.length===4?'':'disabled'}>Save</button><button data-act="def">Back to the default</button><button data-act="x" class="cl">Cancel</button></div>`;
+    ov.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const k=b.dataset.pk;if(pick.includes(k))pick=pick.filter(x=>x!==k);else if(pick.length<4)pick.push(k);draw()});
+    ov.querySelector('[data-act="save"]').onclick=()=>{if(pick.length!==4)return;localStorage.setItem('hbar.pick',JSON.stringify(pick));ov.remove();hbarInit()};
+    ov.querySelector('[data-act="def"]').onclick=()=>{pick=HB_DEF.slice();draw()};ov.querySelector('[data-act="x"]').onclick=()=>ov.remove()};
+  draw();document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)ov.remove()}}
 function hbarMore(){const ov=document.createElement('div');ov.className='hmore';const pv=document.getElementById('hubParent');
-  ov.innerHTML=`<div class="hms"><div class="grab"></div>${[['playbook','<img class="ic" src="/app/ic/playbook.png" alt=""> Playbook'],['notes','<img class="ic" src="/app/ic/notes.png" alt=""> Work-on notes'],['season','<img class="ic" src="/app/ic/standings.png" alt=""> Season & standings'],['league','🏀 League · every division'],['film','🎬 Film'],['drills','🏀 Drill library']].map(([k,l])=>`<button data-mv="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}
-    <button data-act="ask"><img class="ic" src="/app/ic/ask.png" alt=""> Ask Claude</button>
+  ov.innerHTML=`<div class="hms" style="max-height:86vh;overflow:auto;-webkit-overflow-scrolling:touch"><div class="grab"></div>${HVIEWS.filter(v=>!hbarPick().includes(v[0])).map(([k,,l])=>`<button data-mv="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}
+    <button data-act="cust">✎ Customize the bottom bar</button><button data-act="ask"><img class="ic" src="/app/ic/ask.png" alt=""> Ask Claude</button>
     <button data-act="ideas"><img class="ic" src="/app/ic/ideas.png" alt=""> Ideas for the Hub${IDEAS.open()?` <span class="pbadge">${IDEAS.open()}</span>`:''}</button>
     <button data-act="push"><img class="ic" src="/app/ic/alerts.png" alt=""> ${typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('hubpush')?'Alerts are on for this phone':'Turn on alerts on this phone'}</button><hr><a href="${pv?pv.href:'#'}" target="_blank" rel="noopener"><img class="ic" src="/app/ic/parentview.png" alt=""> ${esc(T().short)} parent view</a><button data-act="rf"><img class="ic" src="/app/ic/refresh.png" alt=""> Refresh</button><button data-act="out" style="color:#b3261e">Sign out</button><button data-act="x" class="cl">Close</button></div>`;
   document.body.appendChild(ov);const close=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)close()};
   ov.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{view=b.dataset.mv;ls('view',view);close();renderAll();window.scrollTo(0,0)});
   ov.querySelector('[data-act="rf"]').onclick=()=>location.reload();
+  ov.querySelector('[data-act="cust"]').onclick=()=>{close();hbarEdit()};
   ov.querySelector('[data-act="ideas"]').onclick=()=>{close();ideasOpen()};
   ov.querySelector('[data-act="ask"]').onclick=()=>{close();askOpen()};
   ov.querySelector('[data-act="push"]').onclick=async e=>{const b=e.currentTarget;
