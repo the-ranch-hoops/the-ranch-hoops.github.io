@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1798004441"></script>
-<script src="../app/fb.js?v=1798004441"></script>
+<script src="../app/firebase-config.js?v=1798005024"></script>
+<script src="../app/fb.js?v=1798005024"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -2658,6 +2658,8 @@ function fmbHA(v){if(v.ha)return v.ha;const m=String(v.title||'').match(/^\s*(.+
   if(t){if(hit(b,t))return 'HOME';if(hit(a,t))return 'AWAY'}
   return 'HOME'}
 const fmbVs=v=>fmbHA(v)==='AWAY'?'@ ':'vs ';
+// Same-day games: later playoff rounds happened later in the day.
+function fmbRoundKey(v){const r=String(v.round||'').toLowerCase();if(/semi/.test(r))return 3;if(/quarter/.test(r))return 2;if(/champ|final/.test(r))return 4;return v.kind==='playoff'?1:0}
 let FMB_OWN=null;// filled by reading filmowner/check, which only the film owner may read
 const fmbOwner=()=>FMB_OWN===true;
 function fmbOwnerCheck(){if(FMB_OWN!==null||!db)return;FMB_OWN=false;try{db.doc('filmowner/check').get().then(()=>{FMB_OWN=true;if(view==='film')renderFilm()}).catch(()=>{FMB_OWN=false})}catch(e){}}
@@ -2689,10 +2691,10 @@ function renderFilm(){const el=$('fmBody');if(!el)return;fmbSub();fmbOwnerCheck(
   const VT=FMB.team==='all'?V:V.filter(v=>fmbTeamOf(v)===FMB.team);
   const kindOk=v=>!FMB.kind||(FMB.kind==='game'?!v.kind:v.kind===FMB.kind);
   const seasons=[...new Set(VT.map(v=>v.season).filter(Boolean))].sort((a,b)=>fmbSeasonKey(b)-fmbSeasonKey(a));if(FMB.season&&!seasons.includes(FMB.season))FMB.season='';
-  const L=VT.filter(v=>kindOk(v)&&(!FMB.season||v.season===FMB.season)&&fmbHits(v,FMB.q)).sort((a,b)=>fmbSeasonKey(b.season)-fmbSeasonKey(a.season)||(b.date||'0').localeCompare(a.date||'0'));
+  const L=VT.filter(v=>kindOk(v)&&(!FMB.season||v.season===FMB.season)&&fmbHits(v,FMB.q)).sort((a,b)=>fmbSeasonKey(b.season)-fmbSeasonKey(a.season)||(b.date||'0').localeCompare(a.date||'0')||fmbRoundKey(b)-fmbRoundKey(a));
   const REC={};if(FMB.team!=='all')VT.forEach(v=>{if(v.kind==='scout'||v.kind==='allstar')return;const r=fmbRes(v);if(!r)return;(REC[v.season]=REC[v.season]||{})[(v.date||'')+'|'+fmbNK(v.opp)]=r[0]});
   const recOf=s=>{const R=Object.values(REC[s]||{});if(!R.length)return '';const w=R.filter(x=>x==='W').length,l=R.filter(x=>x==='L').length,t=R.length-w-l;return `${w}-${l}${t?'-'+t:''}`};
-  const hist=FMB.q.trim().length>=3?V.filter(v=>v.opp&&fmbNK(v.opp).includes(fmbNK(FMB.q))).sort((a,b)=>(a.date||'').localeCompare(b.date||'')):[];
+  const hist=FMB.q.trim().length>=3?V.filter(v=>v.opp&&fmbNK(v.opp).includes(fmbNK(FMB.q))).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||fmbRoundKey(a)-fmbRoundKey(b)):[];
   const playing=FMB.play&&V.find(v=>v.id===FMB.play);
   const chip=(on,attr,l)=>`<button class="chip" ${attr} style="cursor:pointer;border:1px solid var(--line);${on?'background:var(--gold);color:#111;font-weight:800':''}">${l}</button>`;
   let last=null;
