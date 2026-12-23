@@ -127,5 +127,4 @@ async function tallyPrint(k,b,R0){const t=T(),mode=tallyMode(k),K=TALLY_KEYS[mod
    <div class="opp"><h2>${esc(opp)} scoring — jersey # (or name), then each basket as it happens (2, 3, 1)</h2><div class="og">${'<div>#</div>'.repeat(12)}</div></div>
    <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`;
   const name=title.replace(/[^A-Za-z0-9 ._-]+/g,'').replace(/\s+/g,'_')+'.html';
-  if(typeof dl!=='undefined'&&dl){try{await dl.save({filename:name,data:new Blob([html],{type:'text/html'})});return}catch(e){}}
-  const w=window.open('','_blank');if(w){w.document.write(html);w.document.close()}}
+  printScreen(title,html)}

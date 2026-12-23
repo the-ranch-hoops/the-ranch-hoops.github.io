@@ -11,8 +11,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="../app/firebase-config.js?v=1797834137"></script>
-<script src="../app/fb.js?v=1797834137"></script>
+<script src="../app/firebase-config.js?v=1797993054"></script>
+<script src="../app/fb.js?v=1797993054"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </head><body>
 <title>Coaches' Hub</title>
@@ -363,7 +363,7 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
 <div class="top">
   <img class="lg" src="" id="mvybLogo" alt="">
   <div><h1 class="d">COACHES' HUB</h1><div class="who" id="who">Buffaloes · Nuggets · Lakers — MVYB Winter 2026-27</div></div>
-  <div class="nav" id="nav"><button data-v="game">Game day</button><button data-v="practice">Practice</button><button data-v="notes">Work-on notes</button><button data-v="playbook">Playbook</button><button data-v="parents">Parents</button><button data-v="chat">Chat</button><button data-v="season">Season</button><button data-v="league">League</button><button data-v="drills">Drill library</button></div><button id="hubAsk" class="hubout" title="Ask Claude about your team" onclick="askOpen()"><img class="ic" src="/app/ic/ask.png" alt=""> Ask Claude</button><button id="hubIdeas" class="hubout" title="Ideas for the Hub" onclick="ideasOpen()"><img class="ic" src="/app/ic/ideas.png" alt=""> Ideas</button><button id="hubRf" class="hubout" title="Refresh" onclick="location.reload()"><img class="ic" src="/app/ic/refresh.png" alt=""> Refresh</button><a id="hubParent" class="hubout" hidden target="_blank" rel="noopener">Parent view</a><button id="hubOut" class="hubout" hidden>Sign out</button>
+  <div class="nav" id="nav"><button data-v="game">Game day</button><button data-v="practice">Practice</button><button data-v="notes">Work-on notes</button><button data-v="playbook">Playbook</button><button data-v="parents">Parents</button><button data-v="chat">Chat</button><button data-v="season">Season</button><button data-v="league">League</button><button data-v="film">Film</button><button data-v="drills">Drill library</button></div><button id="hubAsk" class="hubout" title="Ask Claude about your team" onclick="askOpen()"><img class="ic" src="/app/ic/ask.png" alt=""> Ask Claude</button><button id="hubIdeas" class="hubout" title="Ideas for the Hub" onclick="ideasOpen()"><img class="ic" src="/app/ic/ideas.png" alt=""> Ideas</button><button id="hubRf" class="hubout" title="Refresh" onclick="location.reload()"><img class="ic" src="/app/ic/refresh.png" alt=""> Refresh</button><a id="hubParent" class="hubout" hidden target="_blank" rel="noopener">Parent view</a><button id="hubOut" class="hubout" hidden>Sign out</button>
 </div>
 <div class="teams" id="teamTabs"></div>
 <div class="wrap">
@@ -460,6 +460,7 @@ label.ck{display:flex!important;align-items:center;gap:8px;text-transform:none!i
   <section id="v-parents" hidden><div id="paBody"></div></section>
   <section id="v-chat" hidden><div id="hcBody"></div></section>
   <section id="v-league" hidden><div id="lgBody"></div></section>
+  <section id="v-film" hidden><div id="fmBody"></div></section>
 
   <!-- ================= SEASON ================= -->
   <section id="v-season" hidden>
@@ -659,12 +660,12 @@ function subSheet(){return `<div class="sheet port"><div class="cards4">${[cur,c
 function syncMsg(m){const b=$('sync');b.textContent=m;b.hidden=!m}
 function applyTheme(){const t=T();const r=document.documentElement.style;r.setProperty('--tc1',t.c1);r.setProperty('--tc2',t.c2);r.setProperty('--dfont',t.font);r.setProperty('--dskew',t.skew);r.setProperty('--tci',`light-dark(${t.c2},${t.c1})`)}
 function renderTabs(){
-  $('teamTabs').innerHTML=ORDER.map(k=>`<button class="tab ${k===cur?'on':''}" data-k="${k}" style="--tc1:${TEAMS[k].c1};--tc2:${TEAMS[k].c2}"><img src="${LOGOS[TEAMS[k].logo]||''}" alt="">${esc(TEAMS[k].short)} <span class="small">${esc(TEAMS[k].div.split(' ')[0])}</span></button>`).join('');
+  $('teamTabs').innerHTML=ORDER.map(k=>`<button class="tab ${k===cur?'on':''}" data-k="${k}" style="--tc1:${TEAMS[k].c1};--tc2:${TEAMS[k].c2}"><img src="${LOGOS[TEAMS[k].logo]||''}" alt=""><b class="tn">${esc(TEAMS[k].short)}</b> <span class="small">${esc(TEAMS[k].div.split(' ')[0])}</span></button>`).join('');
   document.querySelectorAll('#teamTabs .tab').forEach(b=>b.onclick=()=>{cur=b.dataset.k;ls('cur',cur);renderAll()});
   document.querySelectorAll('#nav button').forEach(b=>{b.classList.toggle('on',b.dataset.v===view);b.onclick=()=>{view=b.dataset.v;ls('view',view);renderAll()}});
-  ['game','practice','notes','playbook','parents','chat','season','league','drills'].forEach(v=>$('v-'+v).hidden=v!==view);
+  ['game','practice','notes','playbook','parents','chat','season','league','film','drills'].forEach(v=>$('v-'+v).hidden=v!==view);
 }
-function renderAll(){applyTheme();renderTabs();if(view==='game'){renderGame();renderRot();preview()}else if(view==='practice')renderPractice();else if(view==='notes')renderNotes();else if(view==='season')renderSeason();else if(view==='playbook')renderPlaybook();else if(view==='parents')renderParents();else if(view==='chat')renderHubChat();else if(view==='league')renderLeague();else renderLib()}
+function renderAll(){applyTheme();renderTabs();if(view==='game'){renderGame();renderRot();preview()}else if(view==='practice')renderPractice();else if(view==='notes')renderNotes();else if(view==='season')renderSeason();else if(view==='playbook')renderPlaybook();else if(view==='parents')renderParents();else if(view==='chat')renderHubChat();else if(view==='league')renderLeague();else if(view==='film')renderFilm();else renderLib()}
 
 /* ---------- UI: game ---------- */
 function renderGame(){
@@ -855,7 +856,7 @@ function printDoc(kinds,title){const t=T();
 async function download(kinds){await prefetchGPlays();
   const t=T(),g=st().game;const name=`${t.short}_${(g.date||'game').replace(/[^0-9]+/g,'-').replace(/^-|-$/g,'')}_${kinds.length>1?'GameDay':kinds[0]}.html`;
   if(!dl){$('dlMsg').textContent='Downloads aren’t available in this view — open the hub in claude.ai.';return}
-  try{await dl.save({filename:name,data:new Blob([printDoc(kinds,name)],{type:'text/html'})});$('dlMsg').textContent='Saved '+name+' — open it and it prints automatically.'}
+  try{await dl.save({filename:name,data:new Blob([printDoc(kinds,name)],{type:'text/html'})});$('dlMsg').textContent=''}
   catch(e){$('dlMsg').textContent=e&&e.code==='declined'?'Download cancelled.':'Download didn’t go through ('+(e&&e.code||'error')+').'}
 }
 
@@ -953,14 +954,14 @@ function renderPlan(){
    ${tags.length?`<div class="btnrow"><span class="small">Open work-on notes:</span>${tags.map(x=>`<span class="chip t">${esc(x)}</span>`).join('')}</div>`:''}
    <div class="tl">${tl}</div>
    <div class="small">${total} of ${len} min planned${total!==len?` — <b style="color:var(--bad)">${total>len?'over':'under'} by ${Math.abs(total-len)}</b>`:''}</div>
-   <div id="blocks">${plan.map((b,i)=>{const s=tm;tm+=(+b.m||0);const dr=DRX(b.d);const opts=DRILLS.concat(playDrills(it.team)).filter(x=>x.lv.includes(t.lv)).sort((a,c)=>(a.cat===b.cat?0:1)-(c.cat===b.cat?0:1)||a.n.localeCompare(c.n));
+   <div id="blocks">${plan.map((b,i)=>{const s=tm;tm+=(+b.m||0);const dr=DRX(b.d);const opts=DRILLS.concat(playDrills(it.team)).concat(wDrills(it.team)).filter(x=>x.lv.includes(t.lv)).sort((a,c)=>(a.cat===b.cat?0:1)-(c.cat===b.cat?0:1)||a.n.localeCompare(c.n));
      return `<div class="blk"><div class="t">${t12(String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')).replace(' PM','').replace(' AM','')}</div>
       <div><div class="cat">${esc(CATN[b.cat]||b.cat)}</div><select data-i="${i}" data-f="d">${opts.map(x=>`<option value="${x.id}" ${x.id===b.d?'selected':''}>${esc(x.n)}${x.cat!==b.cat?' ('+esc(CATN[x.cat])+')':''}</option>`).join('')}</select>
        <div class="how"><b>How:</b> ${esc(dr.how||'')}<br>${dr.pts?'<b>Coach it:</b> '+esc(dr.pts):''}${dr.dg&&dgHas(dr)?`<div style="max-width:640px;margin-top:6px">${dgStrip(dr.dg,{cols:Math.min(4,Math.max(2,dr.dg.ph.length)),logos:false})}</div>`:''}${!dr.dg&&dr.play?`<div style="max-width:640px;margin-top:6px">${playPic(dr.play,{cols:Math.min(4,((S.plays[dr.play]||{}).dg||{ph:[1]}).ph.length),logos:false})}</div>`:''}${dr.minP?` <i>(needs ${dr.minP}+ players)</i>`:''}</div>
        <input data-i="${i}" data-f="note" value="${esc(b.note||'')}" placeholder="Note for this block (who, groups, tweak)" style="margin-top:6px"></div>
       <div><input type="number" min="1" max="60" data-i="${i}" data-f="m" value="${b.m}" aria-label="Minutes"><div class="small">min</div></div>
       <div style="display:flex;flex-direction:column;gap:4px"><button class="btn ghost sm" data-up="${i}" title="Move up">▲</button><button class="btn ghost sm" data-rm="${i}" title="Remove">✕</button></div></div>`}).join('')}</div>
-   <div class="btnrow"><button class="btn ghost sm" id="bAdd">+ Add block</button><button class="btn ghost sm" id="bSug"><img class="ic" src="/app/ic/refresh.png" alt=""> Rebuild from notes</button><button class="btn ghost sm" id="bLast">⧉ Copy last practice</button><button class="btn ghost sm" id="bPaste">📋 Paste a plan</button></div>
+   <div class="btnrow"><button class="btn ghost sm" id="bAdd">+ Add block</button><button class="btn ghost sm" id="bSug"><img class="ic" src="/app/ic/refresh.png" alt=""> Rebuild from notes</button><button class="btn ghost sm" id="bLast">⧉ Copy last practice</button><button class="btn ghost sm" id="bFromDef">★ Start from our default</button><button class="btn ghost sm" id="bDef">Set as our default plan</button><button class="btn ghost sm" id="bWr">✎ Write in a drill</button><button class="btn ghost sm" id="bPaste">📋 Paste a plan</button></div>
     <div id="bPasteBox" hidden style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0"><label for="bPasteTx" style="font-weight:800">Paste a plan from Claude</label><textarea id="bPasteTx" rows="5" style="width:100%;margin-top:6px;font:12px ui-monospace,monospace" placeholder="MVYB-PLAN {…}"></textarea><div class="btnrow"><button class="btn sm" id="bPasteGo">Use this plan</button><button class="btn ghost sm" id="bPasteNo">Cancel</button></div></div>
    <div class="btnrow"><button class="btn" id="pSave">${isSug?'Save this plan':'Save changes'}</button><button class="btn gold" id="pDl">⬇ Download plan to print</button>${it.cancelled?'':'<button class="btn ghost" id="pDel">Cancel or remove this practice</button>'}<span class="small" id="pMsg"></span></div>
    <div id="pCx" hidden style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px">
@@ -980,7 +981,13 @@ function renderPlan(){
     const bl=(o.plan||[]).filter(b=>b&&DRX(b.d)&&DRX(b.d).n).map(b=>({cat:b.cat||DRX(b.d).cat,d:b.d,m:Math.max(1,+b.m||DRX(b.d).min||5),note:String(b.note||'')}));
     if(!bl.length){$('pMsg').textContent='No drills in that plan matched the drill library.';return}
     P.splice(0,P.length,...bl);if(o.focus)$('pFocus').value=o.focus;commit();renderPractice();$('pMsg').textContent='Plan pasted ('+bl.length+' blocks). Tap Download plan to print.'};
-  if($('bLast'))$('bLast').onclick=()=>{const prev=Object.values(S.prs).filter(p=>p.team===it.team&&p.id!==it.id&&p.plan&&p.plan.length&&!p.cancelled).sort((a,b)=>b.date.localeCompare(a.date))[0];if(!prev){$('pMsg').textContent='No earlier saved plan for this team yet.';return}P.splice(0,P.length,...JSON.parse(JSON.stringify(prev.plan)));commit();renderPlan();$('pMsg').textContent='Copied the '+prev.date+' plan — edit what changes this week.'};
+  if($('bLast'))$('bDef').onclick=async()=>{if(!P.length){hubNote('Add some blocks first.');return}try{await db.doc('config/defplan_'+it.team).set({plan:JSON.parse(JSON.stringify(P)),at:Date.now(),by:me});hubNote('Saved as the '+TEAMS[it.team].short+' default plan. “Start from our default” loads it into any practice.')}catch(e){hubNote('Didn’t save the default.')}};
+  $('bFromDef').onclick=async()=>{try{const d=await db.doc('config/defplan_'+it.team).get();const pl=d.exists&&d.data().plan;if(!pl||!pl.length){hubNote('No default plan yet: build one and tap “Set as our default plan”.');return}
+    if(P.length&&!confirm('Replace this practice’s blocks with the default plan?'))return;P.splice(0,P.length,...JSON.parse(JSON.stringify(pl)));commit();renderPlan();hubNote('Started from the default plan.')}catch(e){hubNote('Couldn’t load the default plan.')}};
+  $('bWr').onclick=async()=>{const n=(prompt('Drill name (saved for '+TEAMS[it.team].short+' only):')||'').trim();if(!n)return;const how=(prompt('How it works (optional):')||'').trim();const m=Math.max(1,+(prompt('Minutes:','8')||8)||8);
+    const id=Date.now().toString(36);WDR[it.team]=(WDR[it.team]||[]).concat({id,n,how,cat:'fund',min:m});try{await db.doc('config/wdrills').set(JSON.parse(JSON.stringify(WDR)))}catch(e){}
+    P.push({cat:'fund',d:'w:'+id,m,note:''});commit();renderPlan();hubNote('Added “'+n+'” — it’s in the drill list for '+TEAMS[it.team].short+' from now on.')};
+  $('bLast').onclick=()=>{const prev=Object.values(S.prs).filter(p=>p.team===it.team&&p.id!==it.id&&p.plan&&p.plan.length&&!p.cancelled).sort((a,b)=>b.date.localeCompare(a.date))[0];if(!prev){$('pMsg').textContent='No earlier saved plan for this team yet.';return}P.splice(0,P.length,...JSON.parse(JSON.stringify(prev.plan)));commit();renderPlan();$('pMsg').textContent='Copied the '+prev.date+' plan — edit what changes this week.'};
   loadImgs(box);
   ['pDate','pStart','pEnd','pTeam','pLoc','pLocO','pFocus'].forEach(id=>$(id).onchange=()=>{commit();renderPractice()});
   $('pSave').onclick=()=>{commit();$('pMsg').textContent='Saved for both of you.';renderPractice()};
@@ -993,7 +1000,7 @@ function renderPlan(){
   if($('pShowCx'))$('pShowCx').onclick=()=>{commit();const p=S.prs[it.id];p.cancelled=true;p.hidden=false;savePr(it.id);renderPractice()};
   if($('pBack'))$('pBack').onclick=()=>{const p=S.prs[it.id];p.cancelled=false;p.hidden=false;savePr(it.id);renderPractice()};
   $('pDl').onclick=async()=>{commit();const p=S.prs[it.id];for(const b of p.plan){const d=DRX(b.d);if(d.play)await playImg(d.play)}const name=`${t.short}_Practice_${p.date}.html`;if(!dl){$('pMsg').textContent='Downloads aren’t available in this view.';return}
-    try{await dl.save({filename:name,data:new Blob([practiceDoc(p)],{type:'text/html'})});$('pMsg').textContent='Saved '+name}catch(e){$('pMsg').textContent=e&&e.code==='declined'?'Download cancelled.':'Download didn’t go through.'}};
+    try{await dl.save({filename:name,data:new Blob([practiceDoc(p)],{type:'text/html'})});$('pMsg').textContent=''}catch(e){$('pMsg').textContent=e&&e.code==='declined'?'Download cancelled.':'Download didn’t go through.'}};
 }
 function loadImgs(root){root.querySelectorAll('img[data-img]').forEach(async im=>{im.src=await playImg(im.dataset.img)||''})}
 function shade(hex){const n=parseInt(hex.slice(1),16);const r=Math.min(255,(n>>16)+40),g=Math.min(255,((n>>8)&255)+40),b=Math.min(255,(n&255)+40);return `rgb(${r},${g},${b})`}
@@ -1058,7 +1065,7 @@ function renderSeason(){
 /* ---- schedule editor ---- */
 function seSched(){const k=cur,t=T(),L=JSON.parse(JSON.stringify(G(k)));const dv=divOf(k);
   const opts=Object.values(DIVT).filter(x=>x.div===dv&&x.id!==myId(k)).sort((a,b)=>a.name.localeCompare(b.name));
-  $('seBody').innerHTML=`<div class="panel"><h2>${esc(t.short)} schedule <span class="r">add games as the league posts them; every card and sheet uses this list</span></h2><div class="scroll"><table class="rot"><tr><th>Date</th><th>Time</th><th>Opponent</th><th>H/A</th><th>Venue</th><th>Ct</th><th>Status</th><th>Note for parents</th><th></th></tr>${L.map((g,i)=>`<tr><td><input type="date" data-i="${i}" data-f="d" value="${esc(gYmd(g))}"></td><td><input data-i="${i}" data-f="time" value="${esc(g.time)}" style="width:96px"></td><td><select data-i="${i}" data-f="sid"><option value="">—</option>${opts.map(o=>`<option value="${esc(o.id)}" ${o.id===g.sid?'selected':''}>${esc(o.name)}</option>`).join('')}</select></td><td><select data-i="${i}" data-f="ha"><option ${g.ha==='HOME'?'selected':''}>HOME</option><option ${g.ha==='AWAY'?'selected':''}>AWAY</option></select></td><td><input data-i="${i}" data-f="gym" value="${esc(g.gym)}"></td><td><input data-i="${i}" data-f="court" value="${esc(g.court)}" style="width:48px"></td><td><select data-i="${i}" data-f="status" style="min-width:150px"><option value="on" ${!g.cancelled&&!g.hidden?'selected':''}>On</option><option value="cx" ${g.cancelled&&!g.hidden?'selected':''}>Cancelled (parents see it)</option><option value="hide" ${g.hidden?'selected':''}>Removed from parents’ schedule</option></select></td><td><input data-i="${i}" data-f="note" value="${esc(g.note||'')}" placeholder="e.g. Gym conflict — league is rescheduling" style="min-width:220px"></td><td><button class="btn ghost sm" data-rm="${i}">✕</button></td></tr>`).join('')}</table></div>
+  $('seBody').innerHTML=`<div class="panel"><h2>${esc(t.short)} schedule <span class="r">add games as the league posts them; every card and sheet uses this list</span></h2><div class="scroll"><table class="rot mcard"><tr><th>Date</th><th>Time</th><th>Opponent</th><th>H/A</th><th>Venue</th><th>Ct</th><th>Status</th><th>Note for parents</th><th></th></tr>${L.map((g,i)=>`<tr><td><input type="date" data-i="${i}" data-f="d" value="${esc(gYmd(g))}"></td><td><input data-i="${i}" data-f="time" value="${esc(g.time)}" style="width:96px"></td><td><select data-i="${i}" data-f="sid"><option value="">—</option>${opts.map(o=>`<option value="${esc(o.id)}" ${o.id===g.sid?'selected':''}>${esc(o.name)}</option>`).join('')}</select></td><td><select data-i="${i}" data-f="ha"><option ${g.ha==='HOME'?'selected':''}>HOME</option><option ${g.ha==='AWAY'?'selected':''}>AWAY</option></select></td><td><input data-i="${i}" data-f="gym" value="${esc(g.gym)}"></td><td><input data-i="${i}" data-f="court" value="${esc(g.court)}" style="width:48px"></td><td><select data-i="${i}" data-f="status" style="min-width:150px"><option value="on" ${!g.cancelled&&!g.hidden?'selected':''}>On</option><option value="cx" ${g.cancelled&&!g.hidden?'selected':''}>Cancelled (parents see it)</option><option value="hide" ${g.hidden?'selected':''}>Removed from parents’ schedule</option></select></td><td><input data-i="${i}" data-f="note" value="${esc(g.note||'')}" placeholder="e.g. Gym conflict — league is rescheduling" style="min-width:220px"></td><td><button class="btn ghost sm" data-rm="${i}">✕</button></td></tr>`).join('')}</table></div>
    <div class="btnrow"><button class="btn" id="schAdd">+ Add game</button><span class="small" id="schMsg">Saved for both coaches as you type.</span></div></div>`;
   const put=()=>{L.sort((a,b)=>gYmd(a).localeCompare(gYmd(b)));S.sched[k]={games:L};ls('sched',S.sched);if(db)db.doc('sched/'+k).set({games:L}).catch(e=>syncMsg('Schedule not saved ('+(e&&e.code||'error')+').'));};
   $('seBody').querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{const g=L[+el.dataset.i],f=el.dataset.f,v=el.value;
@@ -1491,7 +1498,12 @@ function openTemplates(){const ov=document.createElement('div');ov.className='dg
   draw()}
 
 function playDrills(team){return playsFor('').filter(p=>!team||(p.teams||[]).includes(team)).map(p=>({id:'play:'+p.id,play:p.id,cat:'shell',n:'Play: '+(p.series&&!p.name.toLowerCase().includes(p.series.toLowerCase())?p.series+' – ':'')+p.name,lv:['12','34','56'],tags:p.tags||[],how:p.text||'',pts:'',own:true}))}
-function DRX(id){if(DR[id])return DR[id];if(String(id).startsWith('play:')){const p=S.plays[id.slice(5)];if(p)return playDrills('').find(x=>x.id===id)||{};return {n:'(deleted play)',how:'',pts:''}}return {}}
+function hubNote(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;max-width:90vw;box-shadow:0 4px 14px rgba(0,0,0,.3)';document.body.appendChild(t);setTimeout(()=>t.remove(),3500)}
+let WDR={};// write-in drills per team, saved in config/wdrills {buf:[{id,n,how,cat,min}]}
+const ANYLV={includes:()=>true};
+function wDrills(team){return (WDR[team]||[]).map(x=>Object.assign({cat:'fund',min:8,how:'',pts:''},x,{id:'w:'+x.id,lv:ANYLV,n:'✎ '+x.n}))}
+function loadWDR(){try{db&&db.doc('config/wdrills').get().then(s=>{if(s.exists){WDR=s.data()||{};if(view==='practice')renderAll()}}).catch(()=>{})}catch(e){}}
+function DRX(id){if(DR[id])return DR[id];if(String(id).startsWith('w:')){for(const k in WDR){const x=wDrills(k).find(y=>y.id===id);if(x)return x}return {n:'(write-in drill)',how:'',pts:''}}if(String(id).startsWith('play:')){const p=S.plays[id.slice(5)];if(p)return playDrills('').find(x=>x.id===id)||{};return {n:'(deleted play)',how:'',pts:''}}return {}}
 /* ===== MVYB Hoops — coach-app additions (runs inside the Coaches' Hub) ===== */
 const SITE_BASE=new URL('../',location.href).href;
 const TPATH={buf:'buffs',nug:'nuggets',lal:'lakers'};
@@ -1500,10 +1512,32 @@ let SCOUT_LOADED=false;
 /* ---------- files: open printouts in a new tab, share or save pictures ---------- */
 const DLSHIM={save:async({filename,data})=>{
   const blob=data instanceof Blob?data:new Blob([data]);
-  if(/html/.test(blob.type)){const u=URL.createObjectURL(blob);const w=window.open(u,'_blank');if(!w){const a=document.createElement('a');a.href=u;a.download=filename;a.click()}return}
+  if(/html/.test(blob.type)){printScreen(filename.replace(/\.html?$/i,'').replace(/[_-]+/g,' '),await blob.text());return}
   const file=new File([blob],filename,{type:blob.type||'application/octet-stream'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:filename});return}catch(e){if(e&&e.name==='AbortError')throw {code:'declined'}}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}};
+
+/* ---------- in-app print screen: preview, Back to the Hub, Print (no new tab, so an installed iPhone app never gets stuck) ---------- */
+(()=>{const st=document.createElement('style');st.textContent=`#prOv{position:fixed;inset:0;z-index:9999;background:#5c5c5c;display:flex;flex-direction:column}
+#prOv .prbar{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#fff;color:#111;border-bottom:1px solid #ddd}
+#prOv .prbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;text-align:center}
+#prOv .prbar button{font:inherit;font-weight:800;font-size:15px;padding:9px 14px;border-radius:10px;border:1px solid #ccc;background:#fff;color:#111;cursor:pointer}#prOv .prbar #prGo{background:#111;color:#fff;border-color:#111}
+#prOv .prwrap{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px}#prOv .prsz{position:relative;overflow:hidden;margin:0 auto 12px}
+#prOv iframe{border:0;background:#fff;transform-origin:0 0;display:block;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+html.prOpen,html.prOpen body{overflow:hidden}
+@media print{html.prOpen body>*:not(#prOv){display:none!important}#prOv{position:static;background:#fff}#prOv .prbar{display:none}#prOv .prwrap{padding:0;overflow:visible}#prOv iframe{transform:none!important;box-shadow:none}}`;document.head.appendChild(st)})();
+function printScreen(title,html){let ov=document.getElementById('prOv');if(ov)ov.remove();
+  ov=document.createElement('div');ov.id='prOv';
+  ov.innerHTML=`<div class="prbar"><button id="prBack">← Back to the Hub</button><b>${esc(title)}</b><button id="prGo">🖨 Print</button></div><div class="prwrap" id="prWrap"><div class="prsz"><iframe id="prFr" title="${esc(title)}"></iframe></div></div>`;
+  document.body.appendChild(ov);document.documentElement.classList.add('prOpen');
+  const fr=ov.querySelector('#prFr'),wrap=ov.querySelector('#prWrap'),W=/size:\s*letter\s+landscape|landscape/i.test(html.slice(0,4000))?1056:816;
+  const fit=()=>{const vw=wrap.clientWidth-16,sc=Math.min(1,vw/W);let h=1100;try{h=Math.max(400,fr.contentDocument.documentElement.scrollHeight)}catch(e){}
+    fr.style.width=W+'px';fr.style.height=h+'px';fr.style.transform=`scale(${sc})`;fr.parentNode.style.height=(h*sc)+'px';fr.parentNode.style.width=(W*sc)+'px'};
+  const go=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){window.print()}};
+  const close=()=>{ov.remove();document.documentElement.classList.remove('prOpen');window.removeEventListener('resize',fit)};
+  ov.querySelector('#prBack').onclick=close;ov.querySelector('#prGo').onclick=go;window.addEventListener('resize',fit);
+  fr.onload=()=>{fit();setTimeout(fit,300);setTimeout(fit,1200)};
+  fr.srcdoc=html}
 
 /* ---------- dictation with the browser's own speech recognition ---------- */
 const DICTSHIM=(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
@@ -2180,9 +2214,9 @@ function hbarInit(){if(document.getElementById('hbar'))return;
   document.body.appendChild(n);
   n.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{const v=b.dataset.hv;if(v==='more')return hbarMore();view=v;ls('view',view);renderAll();window.scrollTo(0,0)});
   hbarSync();hcBadge()}
-function hbarSync(){const b=document.getElementById('hbar');if(!b)return;const inMore=['notes','playbook','season','league','drills'].includes(view);b.querySelectorAll('[data-hv]').forEach(x=>x.classList.toggle('on',x.dataset.hv===view||(x.dataset.hv==='more'&&inMore)))}
+function hbarSync(){const b=document.getElementById('hbar');if(!b)return;const inMore=['notes','playbook','season','league','film','drills'].includes(view);b.querySelectorAll('[data-hv]').forEach(x=>x.classList.toggle('on',x.dataset.hv===view||(x.dataset.hv==='more'&&inMore)))}
 function hbarMore(){const ov=document.createElement('div');ov.className='hmore';const pv=document.getElementById('hubParent');
-  ov.innerHTML=`<div class="hms"><div class="grab"></div>${[['playbook','<img class="ic" src="/app/ic/playbook.png" alt=""> Playbook'],['notes','<img class="ic" src="/app/ic/notes.png" alt=""> Work-on notes'],['season','<img class="ic" src="/app/ic/standings.png" alt=""> Season & standings'],['league','🏀 League · every division'],['drills','🏀 Drill library']].map(([k,l])=>`<button data-mv="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}
+  ov.innerHTML=`<div class="hms"><div class="grab"></div>${[['playbook','<img class="ic" src="/app/ic/playbook.png" alt=""> Playbook'],['notes','<img class="ic" src="/app/ic/notes.png" alt=""> Work-on notes'],['season','<img class="ic" src="/app/ic/standings.png" alt=""> Season & standings'],['league','🏀 League · every division'],['film','🎬 Film'],['drills','🏀 Drill library']].map(([k,l])=>`<button data-mv="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}
     <button data-act="ask"><img class="ic" src="/app/ic/ask.png" alt=""> Ask Claude</button>
     <button data-act="ideas"><img class="ic" src="/app/ic/ideas.png" alt=""> Ideas for the Hub${IDEAS.open()?` <span class="pbadge">${IDEAS.open()}</span>`:''}</button>
     <button data-act="push"><img class="ic" src="/app/ic/alerts.png" alt=""> ${typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('hubpush')?'Alerts are on for this phone':'Turn on alerts on this phone'}</button><hr><a href="${pv?pv.href:'#'}" target="_blank" rel="noopener"><img class="ic" src="/app/ic/parentview.png" alt=""> ${esc(T().short)} parent view</a><button data-act="rf"><img class="ic" src="/app/ic/refresh.png" alt=""> Refresh</button><button data-act="out" style="color:#b3261e">Sign out</button><button data-act="x" class="cl">Close</button></div>`;
@@ -2576,8 +2610,129 @@ async function tallyPrint(k,b,R0){const t=T(),mode=tallyMode(k),K=TALLY_KEYS[mod
    <div class="opp"><h2>${esc(opp)} scoring — jersey # (or name), then each basket as it happens (2, 3, 1)</h2><div class="og">${'<div>#</div>'.repeat(12)}</div></div>
    <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`;
   const name=title.replace(/[^A-Za-z0-9 ._-]+/g,'').replace(/\s+/g,'_')+'.html';
-  if(typeof dl!=='undefined'&&dl){try{await dl.save({filename:name,data:new Blob([html],{type:'text/html'})});return}catch(e){}}
-  const w=window.open('','_blank');if(w){w.document.write(html);w.document.close()}}
+  printScreen(title,html)}
+
+/* ---------- Film: basketball game film on YouTube ----------
+   Reads the shared film library (Firestore fbfilm, the same one the football Coaches' Hub keeps; basketball videos are sport:'bb')
+   plus every game video saved on Game results here. Nothing is copied: one library for both Hubs.
+   fbfilm doc: {yt,title,date,sport:'bb',season:'Winter 2026',div:'5/6',team:'Buffaloes',opp,us,them,kind:''|'playoff'|'allstar'|'scout',part,notes,at,by} */
+const FMB={list:null,denied:false,q:'',kind:'',season:'',team:localStorage.getItem('fmb.team')||'cur',play:null,on:null};
+const FMB_KINDS=[['','All'],['game','Games'],['playoff','Playoffs'],['allstar','All-Star'],['scout','Scouting']];
+const fmbNK=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const fmbYt=s=>{const m=/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/.exec(s||'');return m?m[1]:/^[A-Za-z0-9_-]{11}$/.test(s||'')?s:''};
+function fmbSeasonOf(date){if(!date)return '';const d=pd(date),m=d.getMonth()+1,y=d.getFullYear();return m>=11?`Winter ${y}`:m<=3?`Winter ${y-1}`:`Summer ${y}`}
+const fmbSL=s=>{const m=/^Winter (\d{4})$/.exec(s||'');return m?`Winter ${m[1]}–${String(+m[1]+1).slice(2)}`:(s||'')};
+const fmbSeasonKey=s=>{const m=/(\w+) (\d{4})/.exec(s||'');return m?+m[2]*10+({Winter:1,Spring:2,Summer:3,Fall:4}[m[1]]||0):0};
+function fmbSub(){if(FMB.on||!db)return;
+  try{FMB.on=db.collection('fbfilm').where('sport','==','bb').onSnapshot(s=>{FMB.list=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(v=>v.yt&&v.id!=='_cfg');if(view==='film')renderFilm()},
+    e=>{FMB.list=[];FMB.denied=e&&e.code==='permission-denied';if(view==='film')renderFilm()})}catch(e){FMB.list=[]}}
+// film saved on our Game results (box/{id}.video) shows here too
+function fmbBox(){const out=[];ORDER.forEach(k=>{const t=TEAMS[k];G(k).forEach(g=>{const b=S.box[boxId(k,g)];const yt=b&&fmbYt(b.video);if(!yt)return;const d=gYmd(g);
+  out.push({id:'box:'+boxId(k,g),yt,date:d,season:fmbSeasonOf(d),div:divOf(k),team:t.short,opp:oppShort(g),us:b.us,them:b.them,src:'box',k})})});return out}
+function fmbAll(){const L=(FMB.list||[]).slice();const have=new Set(L.map(v=>v.yt));fmbBox().forEach(v=>{if(!have.has(v.yt))L.push(v)});return L}
+const fmbTeamOf=v=>v.k||ORDER.find(k=>v.div===divOf(k)&&[TEAMS[k].short,TEAMS[k].name].some(n=>fmbNK(n)===fmbNK(v.team)||fmbNK(TEAMS[k].name).includes(fmbNK(v.team))))||'';
+const fmbRes=v=>{if(v.us===''||v.us==null||v.them===''||v.them==null)return '';const a=+v.us,b=+v.them;return `${a>b?'W':a<b?'L':'T'} ${a}-${b}`};
+const fmbHits=(v,q)=>{if(!q)return true;const h=fmbNK([v.title,v.opp,v.oppCoach,v.season,v.div,v.team,v.round,v.notes].join(' '));return fmbNK(q).split(' ').every(w=>h.includes(w))};
+function fmbOppLogo(v){const d=v.div;const id=Object.keys(DIVT||{}).find(x=>DIVT[x].div===d&&fmbNK(DIVT[x].name)===fmbNK(v.opp));return id?logoOf(id):''}
+function fmbNoCC(f){const send=()=>{try{['captions','cc'].forEach(m=>f.contentWindow.postMessage(JSON.stringify({event:'command',func:'unloadModule',args:[m]}),'*'))}catch(e){}};
+  f.addEventListener('load',()=>{try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:'fmbIfr'}),'*')}catch(e){}[600,1500,3000,6000].forEach(t=>setTimeout(send,t))})}
+
+function renderFilm(){const el=$('fmBody');if(!el)return;fmbSub();
+  if(FMB.list===null){el.innerHTML='<div class="panel">Loading film…</div>';return}
+  const V=fmbAll();if(FMB.team==='cur')FMB.team=cur;if(FMB.team!=='all'&&!TEAMS[FMB.team])FMB.team='all';
+  const VT=FMB.team==='all'?V:V.filter(v=>fmbTeamOf(v)===FMB.team);
+  const kindOk=v=>!FMB.kind||(FMB.kind==='game'?!v.kind:v.kind===FMB.kind);
+  const seasons=[...new Set(VT.map(v=>v.season).filter(Boolean))].sort((a,b)=>fmbSeasonKey(b)-fmbSeasonKey(a));if(FMB.season&&!seasons.includes(FMB.season))FMB.season='';
+  const L=VT.filter(v=>kindOk(v)&&(!FMB.season||v.season===FMB.season)&&fmbHits(v,FMB.q)).sort((a,b)=>fmbSeasonKey(b.season)-fmbSeasonKey(a.season)||(b.date||'').localeCompare(a.date||''));
+  const REC={};if(FMB.team!=='all')VT.forEach(v=>{if(v.kind==='scout'||v.kind==='allstar')return;const r=fmbRes(v);if(!r)return;(REC[v.season]=REC[v.season]||{})[(v.date||'')+'|'+fmbNK(v.opp)]=r[0]});
+  const recOf=s=>{const R=Object.values(REC[s]||{});if(!R.length)return '';const w=R.filter(x=>x==='W').length,l=R.filter(x=>x==='L').length,t=R.length-w-l;return `${w}-${l}${t?'-'+t:''}`};
+  const hist=FMB.q.trim().length>=3?V.filter(v=>v.opp&&fmbNK(v.opp).includes(fmbNK(FMB.q))).sort((a,b)=>(a.date||'').localeCompare(b.date||'')):[];
+  const playing=FMB.play&&V.find(v=>v.id===FMB.play);
+  const chip=(on,attr,l)=>`<button class="chip" ${attr} style="cursor:pointer;border:1px solid var(--line);${on?'background:var(--gold);color:#111;font-weight:800':''}">${l}</button>`;
+  let last=null;
+  el.innerHTML=`<div class="panel"><h2>Film <span class="r">${VT.length} video${VT.length===1?'':'s'} · shared with the football Hub’s Film library</span></h2>
+    <input id="fmbQ" type="search" value="${esc(FMB.q)}" placeholder="Search an opponent, a season, a team…" style="width:100%">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ORDER.map(k=>chip(FMB.team===k,`data-fbt="${k}"`,`${esc(TEAMS[k].short)} ${esc(divOf(k))}`)).join('')}${chip(FMB.team==='all','data-fbt="all"','All basketball')}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">${FMB_KINDS.map(([v,l])=>chip(FMB.kind===v,`data-fbk="${v}"`,`${l} <span class="small">${VT.filter(x=>!v||(v==='game'?!x.kind:x.kind===v)).length}</span>`)).join('')}
+     <select id="fmbSeason" aria-label="Season"><option value="">Every season</option>${seasons.map(s=>`<option value="${esc(s)}" ${FMB.season===s?'selected':''}>${esc(fmbSL(s))}</option>`).join('')}</select>
+     <span style="flex:1"></span><button class="btn ghost sm" id="fmbAdd">+ Add a video</button></div>
+    ${FMB.denied?'<p class="small" style="margin-top:8px">The shared film library didn’t load (database permission). Game videos from Game results still show.</p>':''}</div>
+   ${playing?`<div class="panel"><div style="position:relative;padding-top:56.25%;background:#000;border-radius:10px;overflow:hidden"><iframe id="fmbIfr" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(playing.yt)}?autoplay=1&rel=0&cc_load_policy=0&enablejsapi=1&playsinline=1" title="${esc(playing.title||'Game film')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>
+     <div class="btnrow" style="margin-top:8px;align-items:center"><b>${esc(playing.opp?'vs '+playing.opp:playing.title||'')}</b><span class="small">${esc([fmbSL(playing.season),[playing.div,playing.team].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}${playing.date?' · '+esc(fmtD(playing.date)):''}${fmbRes(playing)?' · '+fmbRes(playing):''}</span><a class="btn ghost sm" href="https://youtu.be/${encodeURIComponent(playing.yt)}" target="_blank" rel="noopener">Open in YouTube</a><button class="btn ghost sm" id="fmbClose">Close</button></div></div>`:''}
+   ${hist.length>1?`<div class="panel"><h2>History vs ${esc(FMB.q)} <span class="r">${hist.length} games</span></h2>${hist.map(v=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0"><button class="btn ghost sm" data-fbp="${esc(v.id)}">▶</button><span><b>${esc(fmbSL(v.season))}</b> ${esc([v.div,v.team].filter(Boolean).join(' '))} vs <b>${esc(v.opp)}</b></span><span class="small" style="margin-left:auto">${v.date?esc(fmtD(v.date)):''} ${fmbRes(v)}</span></div>`).join('')}</div>`:''}
+   <div class="panel">${L.length?L.map(v=>{const hd=v.season!==last?`<h3 style="margin:14px 0 6px;display:flex;gap:10px;align-items:baseline">${esc(fmbSL(v.season)||'No season')}${recOf(v.season)?`<span class="small" style="font-weight:800">${recOf(v.season)}</span>`:''}</h3>`:'';last=v.season;
+      const r=fmbRes(v),lg=fmbOppLogo(v);return hd+`<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+       <button data-fbp="${esc(v.id)}" aria-label="Play" style="position:relative;flex:none;width:128px;height:72px;border:0;padding:0;border-radius:8px;overflow:hidden;cursor:pointer;background:#000"><img loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(v.yt)}/mqdefault.jpg" alt="" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:24px;text-shadow:0 1px 4px #000">▶</span></button>
+       <div style="flex:1;min-width:0"><div>${v.kind==='scout'?'<span class="chip">Scouting</span> ':v.kind==='allstar'?'<span class="chip">All-Star</span> ':v.kind==='playoff'?'<span class="chip">Playoffs</span> ':''}${lg?`<img src="${esc(lg)}" alt="" style="width:22px;height:22px;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 0 1px rgba(0,0,0,.6))"> `:''}<b>${v.opp?'vs '+esc(v.opp):esc(v.title||'Game')}</b>${r?` <span style="font-weight:900;color:${r[0]==='W'?'#2e7d32':r[0]==='L'?'#c62828':'inherit'}">${r}</span>`:''}${v.part&&v.part!=='Full game'?` <span class="small">${esc(v.part)}</span>`:''}</div>
+        <div class="small">${esc([v.div,v.team].filter(Boolean).join(' '))}${v.date?' · '+esc(fmtD(v.date))+' '+v.date.slice(0,4):''}${v.src==='box'?' · from Game results':''}</div>${v.notes?`<div class="small"><i>${esc(v.notes)}</i></div>`:''}</div>
+       ${v.src==='box'?'':`<button class="btn ghost sm" data-fbe="${esc(v.id)}">Edit</button>`}</div>`}).join('')
+     :`<p class="small">${V.length?'Nothing matches.':'No basketball film yet. Game videos you save on Game results show up here, and so does basketball film in the football Hub’s Film library.'}</p>`}</div>`;
+  const on=(s,f)=>el.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b));
+  on('[data-fbt]',b=>{FMB.team=b.dataset.fbt;localStorage.setItem('fmb.team',FMB.team==='all'?'all':'cur');renderFilm()});
+  on('[data-fbk]',b=>{FMB.kind=b.dataset.fbk;renderFilm()});
+  on('[data-fbp]',b=>{FMB.play=b.dataset.fbp;renderFilm();window.scrollTo(0,0)});
+  on('[data-fbe]',b=>fmbEdit(V.find(v=>v.id===b.dataset.fbe)));
+  if($('fmbIfr'))fmbNoCC($('fmbIfr'));if($('fmbClose'))$('fmbClose').onclick=()=>{FMB.play=null;renderFilm()};
+  $('fmbSeason').onchange=()=>{FMB.season=$('fmbSeason').value;renderFilm()};$('fmbAdd').onclick=()=>fmbEdit(null);
+  $('fmbQ').oninput=()=>{FMB.q=$('fmbQ').value;clearTimeout(FMB.qt);FMB.qt=setTimeout(()=>{renderFilm();const i=$('fmbQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)}}
+
+function fmbEdit(v){const nw=!v;v=v||{sport:'bb',team:TEAMS[cur].short,div:divOf(cur),kind:'',part:'Full game'};
+  let ov=document.getElementById('fmbOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='fmbOv';ov.className='hmore';
+  const f=(id,l,val,ph,type)=>`<div class="f"><label>${l}</label><input id="${id}" ${type?`type="${type}"`:''} value="${esc(val==null?'':val)}" placeholder="${esc(ph||'')}"></div>`;
+  ov.innerHTML=`<div class="hms" style="max-width:640px;margin:0 auto;max-height:88vh;overflow:auto"><div class="grab"></div><h2 style="margin:4px 0 8px">${nw?'Add a video':'Edit video'}</h2>
+   <div class="fields">${nw?f('fbY','YouTube link','','https://youtu.be/…'):''}${f('fbO','Opponent',v.opp,'Texas Tech')}${f('fbD','Date',v.date,'','date')}
+    <div class="f"><label>Our team</label><select id="fbTm">${ORDER.map(k=>`<option value="${k}" ${fmbTeamOf(v)===k?'selected':''}>${esc(TEAMS[k].short)} ${esc(divOf(k))}</option>`).join('')}<option value="" ${fmbTeamOf(v)?'':'selected'}>Other / past team</option></select></div>
+    ${f('fbTn','Team name (past teams)',fmbTeamOf(v)?'':v.team,'Gauchos')}${f('fbDv','Division',v.div,'5/6')}
+    ${f('fbU','Our score',v.us,'','number')}${f('fbT','Their score',v.them,'','number')}
+    <div class="f"><label>Type</label><select id="fbK">${FMB_KINDS.slice(1).map(([k,l])=>`<option value="${k==='game'?'':k}" ${(v.kind||'')===(k==='game'?'':k)?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="f"><label>Part</label><select id="fbP">${['Full game','1st half','2nd half','Highlights','Other'].map(p=>`<option ${v.part===p?'selected':''}>${p}</option>`).join('')}</select></div>
+    ${f('fbN','Notes',v.notes,'')}</div>
+   <p class="small">Saved to the shared film library, so it also shows in the football Hub’s Film tab under Basketball.</p><p class="small" id="fbMsg"></p>
+   <div class="btnrow"><button class="btn" id="fbSave">Save</button><button class="btn ghost" id="fbX">Cancel</button></div></div>`;
+  document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)ov.remove()};$('fbX').onclick=()=>ov.remove();
+  $('fbTm').onchange=()=>{const k=$('fbTm').value;if(k){$('fbDv').value=divOf(k);$('fbTn').value=''}};
+  $('fbSave').onclick=async()=>{const yt=nw?fmbYt($('fbY').value):v.yt;if(!yt){$('fbMsg').textContent='That doesn’t look like a YouTube link.';return}
+    const k=$('fbTm').value,date=$('fbD').value;const num=x=>x===''?'':+x;
+    const up={yt,sport:'bb',opp:$('fbO').value.trim(),date,season:fmbSeasonOf(date)||v.season||'',div:$('fbDv').value.trim(),team:k?TEAMS[k].short:$('fbTn').value.trim(),
+      us:num($('fbU').value),them:num($('fbT').value),kind:$('fbK').value,part:$('fbP').value,notes:$('fbN').value.trim(),at:Date.now(),by:me};
+    try{if(nw&&(FMB.list||[]).some(x=>x.yt===yt)){$('fbMsg').textContent='That video is already in the library.';return}
+      if(nw)await db.collection('fbfilm').doc().set(Object.assign({title:up.opp?`${up.team} vs ${up.opp}`:'',pub:'',pl:''},up));else await db.doc('fbfilm/'+v.id).set(up,{merge:true});
+      ov.remove();renderFilm()}catch(e){$('fbMsg').textContent='Didn’t save: '+(e&&e.message||e)}}}
+
+/* ---------- Phone layout: slim pinned team bar, folding setup sections, schedule as cards ---------- */
+(()=>{const st=document.createElement('style');st.textContent=`
+@media (prefers-color-scheme:dark){.tab img,#lgBody img,#lgOv img,#fmBody img:not([src*="ytimg"]),#tmOv img{filter:drop-shadow(0 0 .8px #fff) drop-shadow(0 0 .8px #fff)}}
+@media (max-width:760px){
+  .top{position:static!important}
+  #teamTabs.teams{position:sticky;top:0;z-index:60;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));scrollbar-width:none;-webkit-overflow-scrolling:touch;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+  #teamTabs.teams::-webkit-scrollbar{display:none}
+  #teamTabs .tab{flex:0 0 auto;padding:3px 10px 3px 4px;gap:6px}#teamTabs .tab img{height:24px;width:30px}
+  #teamTabs .tab:not(.on) .tn{display:none}
+  .panel[data-fold]>h2{cursor:pointer;display:flex;align-items:center;gap:8px}
+  .panel[data-fold]>h2::after{content:'▾';margin-left:auto;opacity:.6;font-size:14px;order:9}
+  .panel[data-fold].fo>h2::after{content:'▴'}
+  .panel[data-fold]:not(.fo)>:not(h2){display:none!important}
+  .panel[data-fold]:not(.fo)>h2{margin-bottom:0}
+  table.rot.mcard,table.rot.mcard tbody{display:block}table.rot.mcard tr:first-child{display:none}
+  table.rot.mcard tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  table.rot.mcard td{border:0!important;padding:0!important;text-align:left;min-width:0}
+  table.rot.mcard td input,table.rot.mcard td select{width:100%!important;box-sizing:border-box}
+  table.rot.mcard td::before{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-bottom:2px}
+  table.rot.mcard td:nth-child(1)::before{content:'Date'}table.rot.mcard td:nth-child(2)::before{content:'Time'}
+  table.rot.mcard td:nth-child(3){grid-column:1/-1}table.rot.mcard td:nth-child(3)::before{content:'Opponent'}
+  table.rot.mcard td:nth-child(4)::before{content:'Home / away'}table.rot.mcard td:nth-child(5)::before{content:'Gym'}
+  table.rot.mcard td:nth-child(6)::before{content:'Court'}table.rot.mcard td:nth-child(7)::before{content:'Status'}
+  table.rot.mcard td:nth-child(8){grid-column:1/-1}table.rot.mcard td:nth-child(8)::before{content:'Note for parents'}
+  table.rot.mcard td:nth-child(9){grid-column:1/-1;text-align:right}
+}`;document.head.appendChild(st)})();
+// Setup sections that rarely change start folded on phones; tap the heading to open. Remembered on this device.
+const FOLDS=[['tinfo',/^Team info for parents/i],['tapp',/team app\s*$/i],['divg',/^Division games/i],['gym',/^(Gym|Practice) time/i],['tev',/^Team events/i],['coaches',/^Coach(es)? (listing|info)/i]];
+function hubFold(){if(!matchMedia('(max-width:760px)').matches)return;
+  document.querySelectorAll('section[id^="v-"] .panel>h2').forEach(h=>{const p=h.parentNode;if(p.dataset.fold)return;const t=(h.firstChild&&h.firstChild.textContent||h.textContent).trim();
+    const f=FOLDS.find(([,re])=>re.test(t));if(!f)return;p.dataset.fold=f[0];p.classList.toggle('fo',localStorage.getItem('fold.'+f[0])==='1')})}
+document.addEventListener('click',e=>{const h=e.target.closest('.panel[data-fold]>h2');if(!h||e.target.closest('button,a,input,select,label')||!matchMedia('(max-width:760px)').matches)return;
+  const p=h.parentNode;const o=!p.classList.contains('fo');p.classList.toggle('fo',o);localStorage.setItem('fold.'+p.dataset.fold,o?'1':'0')});
+new MutationObserver(()=>{clearTimeout(window.__hf);window.__hf=setTimeout(hubFold,30)}).observe(document.documentElement,{childList:true,subtree:true});
 
 const COACHDB={doc:p=>{const r=FB.db.doc(p);return Object.assign({},r,{set:(v,o)=>{if(/^(kit|practices|sched|config|box|standings)\//.test(p))window.LOCAL_EDIT=Date.now();return r.set(v,o)},onSnapshot:(f,e)=>r.onSnapshot(s=>{f(s);schedulePublish()},e)})},
   collection:p=>{const c=FB.db.collection(p);return Object.assign({},c,{onSnapshot:(f,e)=>c.onSnapshot(q=>{f(q);schedulePublish()},e)})}};
@@ -2608,7 +2763,7 @@ async function boot(){
   if(!FB.ready){syncMsg('Setup isn’t finished — the Firebase settings are missing.');return}
   dl=DLSHIM;dict=DICTSHIM;
   user=await coachGate();me=user.uid;db=COACHDB;
-  syncMsg('');loadScout();watchPending();hbarInit();hcStart();lgStart();{const _ra=renderAll;renderAll=function(){_ra();hbarSync();hcBadge();badgeParents()}}{const pv=document.getElementById('hubParent');pv.hidden=false;const setPv=()=>{pv.href='../'+TPATH[cur]+'/';pv.innerHTML='<img class="ic" src="/app/ic/parentview.png" alt=""> '+TEAMS[cur].short+' parent view'};setPv();setInterval(setPv,1000);const b=document.getElementById('hubOut');b.hidden=false;b.title='Signed in as '+(user.email||'');b.onclick=async()=>{await FB.auth.signOut();location.reload()}}
+  syncMsg('');loadScout();watchPending();hbarInit();hcStart();lgStart();loadWDR();{const _ra=renderAll;renderAll=function(){_ra();hbarSync();hcBadge();badgeParents()}}{const pv=document.getElementById('hubParent');pv.hidden=false;const setPv=()=>{pv.href='../'+TPATH[cur]+'/';pv.innerHTML='<img class="ic" src="/app/ic/parentview.png" alt=""> '+TEAMS[cur].short+' parent view'};setPv();setInterval(setPv,1000);const b=document.getElementById('hubOut');b.hidden=false;b.title='Signed in as '+(user.email||'');b.onclick=async()=>{await FB.auth.signOut();location.reload()}}
   ORDER.forEach(k=>db.doc('kit/'+k).onSnapshot(s=>{if(!s.exists){if(S.t[k]&&!S.t[k].sample)save(k);return}if(s.metadata&&s.metadata.hasPendingWrites)return;if(Date.now()-(lastLocal[k]||0)<2500)return;S.t[k]=JSON.parse(JSON.stringify(s.data()));ls('kit.'+k,S.t[k]);if(k===cur&&view==='game'){renderGame();renderRot();preview()}},e=>syncMsg('Shared copy unavailable ('+e.code+').')));
   db.collection('notes').onSnapshot(q=>{S.notes=q.docs.map(d=>Object.assign({id:d.id},JSON.parse(JSON.stringify(d.data()))));ls('notes',S.notes);if(view==='notes')renderNotes();if(view==='practice')renderPlan()},()=>{});
   db.collection('practices').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=Object.assign({id:d.id},JSON.parse(JSON.stringify(d.data()))));S.prs=o;ls('prs',o);if(view==='practice')renderPractice()},()=>{});

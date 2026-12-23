@@ -6,10 +6,32 @@ let SCOUT_LOADED=false;
 /* ---------- files: open printouts in a new tab, share or save pictures ---------- */
 const DLSHIM={save:async({filename,data})=>{
   const blob=data instanceof Blob?data:new Blob([data]);
-  if(/html/.test(blob.type)){const u=URL.createObjectURL(blob);const w=window.open(u,'_blank');if(!w){const a=document.createElement('a');a.href=u;a.download=filename;a.click()}return}
+  if(/html/.test(blob.type)){printScreen(filename.replace(/\.html?$/i,'').replace(/[_-]+/g,' '),await blob.text());return}
   const file=new File([blob],filename,{type:blob.type||'application/octet-stream'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:filename});return}catch(e){if(e&&e.name==='AbortError')throw {code:'declined'}}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}};
+
+/* ---------- in-app print screen: preview, Back to the Hub, Print (no new tab, so an installed iPhone app never gets stuck) ---------- */
+(()=>{const st=document.createElement('style');st.textContent=`#prOv{position:fixed;inset:0;z-index:9999;background:#5c5c5c;display:flex;flex-direction:column}
+#prOv .prbar{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#fff;color:#111;border-bottom:1px solid #ddd}
+#prOv .prbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;text-align:center}
+#prOv .prbar button{font:inherit;font-weight:800;font-size:15px;padding:9px 14px;border-radius:10px;border:1px solid #ccc;background:#fff;color:#111;cursor:pointer}#prOv .prbar #prGo{background:#111;color:#fff;border-color:#111}
+#prOv .prwrap{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px}#prOv .prsz{position:relative;overflow:hidden;margin:0 auto 12px}
+#prOv iframe{border:0;background:#fff;transform-origin:0 0;display:block;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+html.prOpen,html.prOpen body{overflow:hidden}
+@media print{html.prOpen body>*:not(#prOv){display:none!important}#prOv{position:static;background:#fff}#prOv .prbar{display:none}#prOv .prwrap{padding:0;overflow:visible}#prOv iframe{transform:none!important;box-shadow:none}}`;document.head.appendChild(st)})();
+function printScreen(title,html){let ov=document.getElementById('prOv');if(ov)ov.remove();
+  ov=document.createElement('div');ov.id='prOv';
+  ov.innerHTML=`<div class="prbar"><button id="prBack">← Back to the Hub</button><b>${esc(title)}</b><button id="prGo">🖨 Print</button></div><div class="prwrap" id="prWrap"><div class="prsz"><iframe id="prFr" title="${esc(title)}"></iframe></div></div>`;
+  document.body.appendChild(ov);document.documentElement.classList.add('prOpen');
+  const fr=ov.querySelector('#prFr'),wrap=ov.querySelector('#prWrap'),W=/size:\s*letter\s+landscape|landscape/i.test(html.slice(0,4000))?1056:816;
+  const fit=()=>{const vw=wrap.clientWidth-16,sc=Math.min(1,vw/W);let h=1100;try{h=Math.max(400,fr.contentDocument.documentElement.scrollHeight)}catch(e){}
+    fr.style.width=W+'px';fr.style.height=h+'px';fr.style.transform=`scale(${sc})`;fr.parentNode.style.height=(h*sc)+'px';fr.parentNode.style.width=(W*sc)+'px'};
+  const go=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){window.print()}};
+  const close=()=>{ov.remove();document.documentElement.classList.remove('prOpen');window.removeEventListener('resize',fit)};
+  ov.querySelector('#prBack').onclick=close;ov.querySelector('#prGo').onclick=go;window.addEventListener('resize',fit);
+  fr.onload=()=>{fit();setTimeout(fit,300);setTimeout(fit,1200)};
+  fr.srcdoc=html}
 
 /* ---------- dictation with the browser's own speech recognition ---------- */
 const DICTSHIM=(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
